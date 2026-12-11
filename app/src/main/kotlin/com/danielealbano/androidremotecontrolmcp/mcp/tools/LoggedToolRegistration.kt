@@ -178,12 +178,10 @@ class LoggedToolRegistrar internal constructor(
     private val registeredHandlers = ConcurrentHashMap<String, suspend (CallToolRequest) -> CallToolResult>()
 
     /**
-     * The handler of the tool registered as [toolName] (un-prefixed), wrapped in the same TOOL_CALL logging as a
-     * client's call; null when no tool of that name was registered (unknown, or turned off in Settings, MCP Tools).
+     * The handler of the tool registered as [name] (un-prefixed), wrapped in the same TOOL_CALL logging as a client's
+     * call; null when no tool of that name was registered (unknown, or turned off in Settings, MCP Tools).
      */
-    fun registeredHandler(toolName: String): (suspend (CallToolRequest) -> CallToolResult)? {
-        return registeredHandlers[toolName]
-    }
+    fun registeredHandler(name: String): (suspend (CallToolRequest) -> CallToolResult)? = registeredHandlers[name]
 
     /**
      * [Server.addTool] with per-call TOOL_CALL logging, cancellable by `notifications/cancelled` (see
