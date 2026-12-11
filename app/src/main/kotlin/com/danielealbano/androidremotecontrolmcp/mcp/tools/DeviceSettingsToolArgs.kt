@@ -17,12 +17,13 @@ internal object DeviceSettingsToolArgs {
     const val PARAM_TYPE = "type"
     private const val MAX_KEY_CHARS = 255
     private val KEY_PATTERN = Regex("[A-Za-z0-9_][A-Za-z0-9_.:-]*")
+    private val NAMESPACE_NAMES = SettingsNamespace.entries.map { it.key }
 
     /** The required `namespace`: `system`, `secure` or `global`. */
     fun namespace(arguments: JsonObject?): SettingsNamespace {
         val name = McpToolUtils.requireString(arguments, PARAM_NAMESPACE)
         return SettingsNamespace.fromKey(name) ?: throw McpToolException.InvalidParams(
-            "Parameter '$PARAM_NAMESPACE' must be one of ${namespaceNames().joinToString()}, got: '$name'",
+            "Parameter '$PARAM_NAMESPACE' must be one of ${NAMESPACE_NAMES.joinToString()}, got: '$name'",
         )
     }
 
@@ -72,7 +73,7 @@ internal object DeviceSettingsToolArgs {
     fun JsonObjectBuilder.putNamespaceProperty() {
         putJsonObject(PARAM_NAMESPACE) {
             put("type", "string")
-            putJsonArray("enum") { namespaceNames().forEach { add(it) } }
+            putJsonArray("enum") { NAMESPACE_NAMES.forEach { add(it) } }
             put("description", "Settings namespace")
         }
     }
@@ -102,6 +103,4 @@ internal object DeviceSettingsToolArgs {
             put("description", description)
         }
     }
-
-    private fun namespaceNames(): List<String> = SettingsNamespace.entries.map { it.key }
 }
