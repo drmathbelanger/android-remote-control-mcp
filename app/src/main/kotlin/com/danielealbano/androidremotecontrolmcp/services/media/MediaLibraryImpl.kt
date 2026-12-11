@@ -93,8 +93,9 @@ class MediaLibraryImpl
             near: GeoCircle,
         ): MediaSearchResult {
             val wanted = query.offset + query.limit
-            val selection = mediaSelection(query.copy(kinds = query.kinds - MediaKind.AUDIO))
-            val candidates = queries.items(selection, MAX_LOCATION_SCAN + 1, 0)
+            val visualKinds = query.kinds - MediaKind.AUDIO
+            if (visualKinds.isEmpty()) return MediaSearchResult(emptyList(), false, false)
+            val candidates = queries.items(mediaSelection(query.copy(kinds = visualKinds)), MAX_LOCATION_SCAN + 1, 0)
             val matches =
                 candidates
                     .take(MAX_LOCATION_SCAN)
