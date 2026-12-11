@@ -115,6 +115,7 @@ class VoicemailToolsTest {
             val tools = TelephonyToolFixture(this)
             coEvery { tools.voicemails.delete(5L) } returns 1
             coEvery { tools.voicemails.delete(6L) } returns 0
+
             fun delete(id: Int) =
                 buildJsonObject {
                     put("voicemail_id", id)

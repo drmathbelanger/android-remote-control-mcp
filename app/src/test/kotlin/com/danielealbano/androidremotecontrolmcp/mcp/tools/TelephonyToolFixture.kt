@@ -71,9 +71,10 @@ internal class TelephonyToolFixture(
     private val privacyModeManager =
         mockk<PrivacyModeManager> { coEvery { currentConfig() } returns PrivacyModeConfig(enabled = false) }
     private val store = IdempotencyStore(StandardTestDispatcher(scope.testScheduler))
+    val gate = PrivacyToolTestDoubles.passthroughGate()
     private val privacy =
         PrivacyToolDeps(
-            PrivacyToolTestDoubles.passthroughGate(),
+            gate,
             PlaceholderSubstitutor(pseudonyms),
             ScreenshotRedactor(),
         )

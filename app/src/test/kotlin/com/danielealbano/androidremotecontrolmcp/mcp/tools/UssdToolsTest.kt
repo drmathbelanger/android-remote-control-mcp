@@ -78,6 +78,9 @@ class UssdToolsTest {
                 "*33*0000#" to supplementary,
                 "#31#" to supplementary,
                 "**04*1234*5678*5678#" to supplementary,
+                "**22*15555550100*20#" to supplementary,
+                "*156*15555550100#" to supplementary,
+                "*157#" to supplementary,
             ).forEach { (code, message) ->
                 val error = tools.failure(TelephonyToolNames.SEND_USSD, ussd(code))
                 assertEquals(message, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
@@ -123,8 +126,10 @@ class UssdToolsTest {
             coEvery { tools.ussdSender.send("*4#", null) } returns UssdReply.TimedOut
 
             listOf(
-                "*1#" to "The network refused the USSD request or ended it without an answer",
-                "*2#" to "USSD is unavailable on this SIM now (no service, or another request or a call in progress)",
+                "*1#" to
+                    "The USSD request failed: the network did not complete it, or Android refused it (for example " +
+                    "another request in progress, or a carrier that does not allow USSD from apps)",
+                "*2#" to "The phone's telephony service is unavailable: the USSD request was not sent",
                 "*3#" to "Android refused the USSD request (code -7)",
                 "*4#" to "No USSD answer within 30 s: the network may still have processed the request",
             ).forEach { (code, message) ->
@@ -134,6 +139,21 @@ class UssdToolsTest {
                 }
                 coVerify(exactly = 1) { tools.ussdSender.send(code, null) }
             }
+        }
+
+    @Test
+    fun `records a Privacy Mode failure after sending`() =
+        runTest {
+            val tools = TelephonyToolFixture(this)
+            coEvery { tools.ussdSender.send("*100#", null) } returns UssdReply.Answer("Balance: 12.30")
+            coEvery { tools.gate.text(any(), "ussd_response") } throws
+                McpToolException.PrivacyModeUnavailable("Privacy Mode is unavailable")
+
+            repeat(2) {
+                val error = tools.failure(TelephonyToolNames.SEND_USSD, ussd("*100#"))
+                assertInstanceOf(McpToolException.PrivacyModeUnavailable::class.java, error)
+            }
+            coVerify(exactly = 1) { tools.ussdSender.send("*100#", null) }
         }
 
     @Test

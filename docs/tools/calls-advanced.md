@@ -31,7 +31,7 @@ adb shell appops set <package> MANAGE_ONGOING_CALLS allow
 
 `companion_connected` in `android_get_call_audio_state` tells whether Telecom has bound it.
 
-The blocked numbers and the voicemails cannot be granted: Android gives them only to the default phone app, the default SMS app (blocked numbers only) and carrier apps, and this app is none of them, so these tools refuse with an error that says so on a normal phone.
+The voicemails cannot be granted: Android gives them only to the default phone app and carrier apps, and this app is neither, so these tools refuse with an error that says so on a normal phone. The blocked numbers are given to the default phone app, the default SMS app and carrier apps, and Android may also accept an app allowed to write SMS (`adb shell appops set <package> WRITE_SMS allow`), which the error mentions; without either, these tools refuse.
 
 ## Safe actions
 
@@ -63,25 +63,26 @@ Returns `{"deleted": 3, "has_more": false}`.
 
 ## `android_send_ussd`
 
-Sends `code`, which starts with `*` or `#`, ends with `#` and holds only digits, `*` and `#` (2 to 64 characters), on the SIM of `account_id` or the default SIM, and waits up to 30 seconds for the answer, returned in `response` with the untrusted-content warning, since it is carrier text. The codes of supplementary services, which Android would run as call settings rather than send to the network, are refused: call forwarding (21, 61, 62, 67, 002, 004), call barring (33, 35, 330, 331, 332, 333, 351, 353), call waiting (43), caller id (30, 31, 76, 77), and the network password, PIN and PUK changes (03, 04, 042, 05, 052).
+Sends `code`, which starts with `*` or `#`, ends with `#` and holds only digits, `*` and `#` (2 to 64 characters), on the SIM of `account_id` or the default SIM, and waits up to 30 seconds for the answer, returned in `response` with the untrusted-content warning, since it is carrier text. The codes of supplementary services, which Android would run as call settings rather than send to the network, are refused: call forwarding (21, 61, 62, 67, 002, 004), call barring (33, 35, 330, 331, 332, 333, 351, 353), call waiting (43), caller id (30, 31, 76, 77), the network password, PIN and PUK changes (03, 04, 042, 05, 052), and the codes Android's IMS stack runs as settings (forwarding with a timer 22, barring of numbers 156 and of anonymous calls 157).
 
 | Case | Message |
 |---|---|
-| The network refused the request | `The network refused the USSD request or ended it without an answer` |
-| USSD unavailable | `USSD is unavailable on this SIM now (no service, or another request or a call in progress)` |
+| The request failed | `The USSD request failed: the network did not complete it, or Android refused it (for example another request in progress, or a carrier that does not allow USSD from apps)` |
+| Telephony unavailable | `The phone's telephony service is unavailable: the USSD request was not sent` |
+| Another code from Android | `Android refused the USSD request (code N)` |
 | No answer within 30 seconds | `No USSD answer within 30 s: the network may still have processed the request` |
 
-These failures are recorded under the `idempotency_key`, so a retry gets the same error and never sends the code again.
+These failures, and a Privacy Mode failure on the answer, are recorded under the `idempotency_key`, so a retry gets the same error and never sends the code again.
 
 ## In-call audio
 
 `android_get_call_audio_state` returns `mode` (`in_call` during a SIM call, `in_communication` during a VoIP call, `normal`, `ringtone`, `call_screening`, `call_redirect`, `communication_redirect` or `other`), `in_call`, `speakerphone`, `communication_device` and `available_devices` (`earpiece`, `speaker`, `speaker_safe`, `wired_headset`, `wired_headphones`, `usb_headset`, `bluetooth`, `bluetooth_le`, `bluetooth_le_speaker`, `hearing_aid` or `other`), `microphone_muted` and `companion_connected`.
 
-`android_set_call_speakerphone` takes `on` and `android_set_call_muted` takes `muted`, both booleans, with `confirm`. Both need a call in progress, go through the call companion when Telecom has bound it and otherwise through Android's audio manager, then read the state back for up to 1 second and return it: a change that Android did not apply is an error, never a success. During a SIM call, Android usually lets only the phone app change the route of the call, so without the call companion the speakerphone change is often refused by the phone, and the request this app made is then withdrawn.
+`android_set_call_speakerphone` takes `on` and `android_set_call_muted` takes `muted`, both booleans, with `confirm`. Both need a call in progress (Telecom binds the call companion only while a call exists), go through the call companion when Telecom has bound it and otherwise through Android's audio manager, then read the state back for up to 1 second and return it: a change that Android did not apply is an error, never a success. During a SIM call, Android usually lets only the phone app change the route of the call, so without the call companion the speakerphone change is often refused by the phone, and the request this app made is then withdrawn.
 
 ## `android_send_dtmf`
 
-Plays `digits` on the active call, each tone for 250 ms: `0` to `9`, `*` and `#`, with `,` for a pause of 2 seconds, up to 32 characters. It needs the call companion, and without it it is refused with the command above, since Android offers no other public way for an app that is not the phone app. To dial digits once a call connects, `android_place_call` accepts a number with `,` pauses, such as `+16505550100,,1`. Returns `{"status": "sent"}`.
+Plays `digits` on the active call, each tone for 250 ms: `0` to `9`, `*` and `#`, with `,` for a pause of 2 seconds, up to 32 characters. It needs a call in progress, refused with `No call in progress: the speakerphone, the mute and DTMF tones apply to a call` otherwise, and the call companion: without it, it is refused with the command above, since Android offers no other public way for an app that is not the phone app, and Telecom shares only the SIM calls that started after the app op was allowed. To dial digits once a call connects, `android_place_call` accepts a number with `,` pauses, such as `+16505550100,,1`. Returns `{"status": "sent"}`.
 
 ## Blocked numbers
 

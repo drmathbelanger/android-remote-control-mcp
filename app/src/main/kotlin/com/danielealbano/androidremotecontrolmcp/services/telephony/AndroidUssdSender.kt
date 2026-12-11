@@ -63,9 +63,9 @@ private class ReplyCallback(
     override fun onReceiveUssdResponse(
         telephonyManager: TelephonyManager,
         request: String,
-        response: CharSequence,
+        response: CharSequence?,
     ) {
-        if (continuation.isActive) continuation.resume(UssdReply.Answer(response.toString()))
+        if (continuation.isActive) continuation.resume(UssdReply.Answer(response?.toString().orEmpty()))
     }
 
     override fun onReceiveUssdResponseFailed(

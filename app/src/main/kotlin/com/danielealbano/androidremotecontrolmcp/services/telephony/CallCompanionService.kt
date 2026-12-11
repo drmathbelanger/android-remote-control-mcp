@@ -34,6 +34,7 @@ internal object CallCompanionRegistry {
         call: Call,
     ) {
         synchronized(lock) {
+            if (service !== bound) calls.clear()
             service = bound
             calls += call
         }
@@ -55,6 +56,9 @@ internal object CallCompanionRegistry {
     /** The bound service, or null. */
     fun service(): CallCompanionService? = synchronized(lock) { service }
 
-    /** The single call in the active state, or null when none or several are active. */
-    fun activeCall(): Call? = synchronized(lock) { calls.singleOrNull { it.details.state == Call.STATE_ACTIVE } }
+    /** The single top-level call in the active state (a conference, not its parts), or null when none or several. */
+    fun activeCall(): Call? =
+        synchronized(lock) {
+            calls.singleOrNull { it.parent == null && it.details.state == Call.STATE_ACTIVE }
+        }
 }

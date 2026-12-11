@@ -29,8 +29,11 @@ class TelecomCallCompanion
                     delay(PAUSE_MS)
                 } else {
                     call.playDtmfTone(digit)
-                    delay(TONE_MS)
-                    call.stopDtmfTone()
+                    try {
+                        delay(TONE_MS)
+                    } finally {
+                        call.stopDtmfTone()
+                    }
                     delay(GAP_MS)
                 }
             }

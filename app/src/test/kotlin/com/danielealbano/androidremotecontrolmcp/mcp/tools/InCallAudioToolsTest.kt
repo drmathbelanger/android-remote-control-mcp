@@ -100,9 +100,9 @@ class InCallAudioToolsTest {
             val error = tools.failure(TelephonyToolNames.SPEAKERPHONE, switch("on", true))
 
             assertEquals(
-                "Android did not move the call to the speaker: on this phone only the phone app can change the route " +
-                    "of a call. Let Telecom bind this app's call companion service, which applies to the next call: " +
-                    GRANT_COMMAND,
+                "Android did not move the call to the speaker. During a SIM call Android usually lets only the phone " +
+                    "app change the route of the call. Let Telecom bind this app's call companion service, which " +
+                    "applies to the next call: $GRANT_COMMAND",
                 failed(error),
             )
             coVerify { tools.audio.requestSpeaker(false) }
@@ -219,9 +219,22 @@ class InCallAudioToolsTest {
         }
 
     @Test
+    fun `dtmf without a call says so`() =
+        runTest {
+            val tools = TelephonyToolFixture(this)
+            coEvery { tools.audio.snapshot() } returns IDLE
+
+            val error = tools.failure(TelephonyToolNames.SEND_DTMF, dtmf("1"))
+
+            assertEquals(InCallAudioController.NO_CALL_MESSAGE, failed(error))
+            coVerify(exactly = 0) { tools.companion.sendDtmf(any()) }
+        }
+
+    @Test
     fun `dtmf without the call companion says how to allow it`() =
         runTest {
             val tools = TelephonyToolFixture(this)
+            coEvery { tools.audio.snapshot() } returns IN_CALL
 
             val error = tools.failure(TelephonyToolNames.SEND_DTMF, dtmf("1"))
 

@@ -24,7 +24,8 @@ private const val BY_ORIGINAL = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
 /** Android refuses the blocked numbers to apps other than the default phone or SMS app and carrier apps. */
 internal const val BLOCKED_NUMBERS_DENIED_MESSAGE =
     "Android lets only the default phone app, the default SMS app and carrier apps read or change the blocked " +
-        "numbers, and this app is none of them. Block numbers from the phone app instead."
+        "numbers, and this app is none of them. Block numbers from the phone app instead; Android may also accept " +
+        "this app once it may write SMS: adb shell appops set <package> WRITE_SMS allow"
 
 /** Android supports blocking numbers for one user at a time (the primary user). */
 internal const val BLOCKING_UNSUPPORTED_MESSAGE = "This Android user cannot block numbers (only the primary user can)"

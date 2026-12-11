@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationP
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
@@ -72,7 +73,7 @@ class AndroidVoicemailStore
             val row = get(voicemailId) ?: throw McpToolException.ActionFailed("voicemail_id not found")
             if (!row.hasAudio) throw McpToolException.ActionFailed("This voicemail has no audio")
             val target = fileOperationProvider.createFileUri(locationId, path, row.mimeType ?: DEFAULT_MIME_TYPE)
-            return guarded { copy(uriOf(voicemailId), target) }
+            return guarded { copyAudio(resolver, uriOf(voicemailId), target) }
         }
 
         override suspend fun delete(voicemailId: Long): Int =
@@ -111,18 +112,6 @@ class AndroidVoicemailStore
             }
         }
 
-        private fun copy(
-            source: Uri,
-            target: Uri,
-        ): Long {
-            val input = resolver.openInputStream(source) ?: throw McpToolException.ActionFailed(AUDIO_UNREADABLE)
-            return input.use { from ->
-                val output =
-                    resolver.openOutputStream(target, "wt") ?: throw McpToolException.ActionFailed(TARGET_UNWRITABLE)
-                output.use { to -> copyCapped(from, to) }
-            }
-        }
-
         private suspend fun <T> guarded(block: () -> T): T =
             withContext(ioDispatcher) {
                 if (!hasAccess()) throw McpToolException.PermissionDenied(VOICEMAIL_DENIED_MESSAGE)
@@ -142,6 +131,30 @@ class AndroidVoicemailStore
 
 private const val AUDIO_UNREADABLE = "Android did not open the voicemail audio"
 private const val TARGET_UNWRITABLE = "The destination file could not be opened for writing"
+
+/** Copies the voicemail audio [source] into [target]; an I/O failure is ActionFailed. */
+private fun copyAudio(
+    resolver: ContentResolver,
+    source: Uri,
+    target: Uri,
+): Long =
+    try {
+        copyStreams(resolver, source, target)
+    } catch (e: IOException) {
+        throw McpToolException.ActionFailed("The voicemail audio could not be copied", e)
+    }
+
+private fun copyStreams(
+    resolver: ContentResolver,
+    source: Uri,
+    target: Uri,
+): Long {
+    val input = resolver.openInputStream(source) ?: throw McpToolException.ActionFailed(AUDIO_UNREADABLE)
+    return input.use { from ->
+        val output = resolver.openOutputStream(target, "w") ?: throw McpToolException.ActionFailed(TARGET_UNWRITABLE)
+        output.use { to -> copyCapped(from, to) }
+    }
+}
 
 /** Copies [from] into [to], refusing audio larger than 64 MiB; the bytes copied. */
 private fun copyCapped(

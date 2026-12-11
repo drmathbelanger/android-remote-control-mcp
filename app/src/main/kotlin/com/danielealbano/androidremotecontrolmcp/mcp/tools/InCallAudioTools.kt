@@ -77,6 +77,8 @@ private fun dtmfTool(context: TelephonyToolContext) =
             val digits = reader.requireString("digits")
             if (!DTMF_DIGITS.matches(digits)) ContactArgumentReader.invalid("digits", DTMF_RULE)
             val companion = context.deps.callCompanion
+            val inCall = companion.isConnected() || context.deps.inCallAudio.snapshot().mode in CALL_MODES
+            if (!inCall) telephonyFail(InCallAudioController.NO_CALL_MESSAGE)
             if (!companion.isConnected()) telephonyRefuse(dtmfDeniedMessage(companion.grantCommand, context.prefix))
             if (!markStarted()) telephonyNotStarted("The DTMF tones were cancelled before they were sent")
             if (!companion.sendDtmf(digits)) telephonyFail(NO_ACTIVE_CALL_MESSAGE)
@@ -112,9 +114,10 @@ private fun dtmfDeniedMessage(
     prefix: String,
 ): String =
     "Sending DTMF tones needs Android to bind this app as a call companion, which it does, from the next call on, " +
-        "only for an app allowed to manage ongoing calls: $grantCommand. Android offers no other public way for an " +
-        "app that is not the phone app. To dial digits once a call connects, use ${prefix}${CallToolNames.PLACE} " +
-        "with ',' pauses in the number (for example '+15555550100,,1')."
+        "only for an app allowed to manage ongoing calls: $grantCommand. If that is already allowed, the call was " +
+        "started before it was, or it is a VoIP call, which Telecom does not share. Android offers no other public " +
+        "way for an app that is not the phone app. To dial digits once a call connects, use " +
+        "${prefix}${CallToolNames.PLACE} with ',' pauses in the number (for example '+15555550100,,1')."
 
 private const val AUDIO_STATE_DESCRIPTION =
     "Returns the call audio: mode (in_call for a SIM call, in_communication for a VoIP call, normal, ringtone...), " +

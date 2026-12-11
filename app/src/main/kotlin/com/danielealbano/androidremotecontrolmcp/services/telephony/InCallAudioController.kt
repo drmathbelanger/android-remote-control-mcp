@@ -62,25 +62,28 @@ class InCallAudioController(
         return match
     }
 
-    private fun speakerMessage(on: Boolean): String =
-        "Android did not ${if (on) "move the call to" else "take the call off"} the speaker: on this phone only " +
-            "the phone app can change the route of a call. ${companionHint()}"
+    private fun speakerMessage(on: Boolean): String {
+        val change = if (on) "move the call to" else "take the call off"
+        val routeOwner = "During a SIM call Android usually lets only the phone app change the route of the call. "
+        val hint = if (callCompanion.isConnected()) TELECOM_REFUSED else routeOwner + companionHint()
+        return "Android did not $change the speaker. $hint"
+    }
 
-    private fun muteMessage(muted: Boolean): String =
-        "Android did not ${if (muted) "mute" else "unmute"} the microphone of the call. ${companionHint()}"
+    private fun muteMessage(muted: Boolean): String {
+        val hint = if (callCompanion.isConnected()) TELECOM_REFUSED else companionHint()
+        return "Android did not ${if (muted) "mute" else "unmute"} the microphone of the call. $hint"
+    }
 
     private fun companionHint(): String =
-        if (callCompanion.isConnected()) {
-            "The call companion service is bound, so Telecom refused the change."
-        } else {
-            "Let Telecom bind this app's call companion service, which applies to the next call: " +
-                callCompanion.grantCommand
-        }
+        "Let Telecom bind this app's call companion service, which applies to the next call: " +
+            callCompanion.grantCommand
 
     private fun notApplied(message: String): Nothing = throw McpToolException.ActionFailed(message)
 
     companion object {
-        const val NO_CALL_MESSAGE = "No call in progress: the speakerphone and the microphone mute apply to a call"
+        private const val TELECOM_REFUSED = "The call companion service is bound, and Telecom did not apply it."
+
+        const val NO_CALL_MESSAGE = "No call in progress: the speakerphone, the mute and DTMF tones apply to a call"
 
         /** Whether [state] routes the call to the built-in speaker. */
         fun isSpeaker(state: CallAudioSnapshot) = state.communicationDevice == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER

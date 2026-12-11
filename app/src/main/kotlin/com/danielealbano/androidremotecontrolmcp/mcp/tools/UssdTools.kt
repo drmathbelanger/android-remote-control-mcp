@@ -20,11 +20,14 @@ private val SERVICE_CODE = Regex("^(?:\\*\\*|\\*#|##|\\*|#)(\\d{2,3})(?:[*#].*)?
 
 /**
  * The supplementary service codes `send_ussd` refuses, since Android would run them as call settings rather than send
- * them to the network: forwarding, barring, waiting, caller id, and the network password, PIN and PUK changes.
+ * them to the network: forwarding, barring, waiting, caller id, and the network password, PIN and PUK changes (with
+ * the codes Android's IMS stack runs over UT: forwarding with a timer 22, barring of numbers 156 and of anonymous
+ * calls 157).
  */
 private val SUPPLEMENTARY_SERVICE_CODES =
     setOf(
         "21",
+        "22",
         "61",
         "62",
         "67",
@@ -38,6 +41,8 @@ private val SUPPLEMENTARY_SERVICE_CODES =
         "333",
         "351",
         "353",
+        "156",
+        "157",
         "43",
         "30",
         "31",
@@ -96,7 +101,13 @@ private suspend fun answerResult(
     context: TelephonyToolContext,
     text: String,
 ): CallToolResult {
-    val response = context.privacy.privacyToolGate.text(text, "ussd_response")
+    // The code was sent: a Privacy Mode failure is recorded too, so a retry never sends it again
+    val response =
+        try {
+            context.privacy.privacyToolGate.text(text, "ussd_response")
+        } catch (e: McpToolException) {
+            throw RecordedFailure(e)
+        }
     return McpToolUtils.untrustedTextResult(buildJsonObject { put("response", response) }.toString())
 }
 
@@ -106,11 +117,12 @@ private val TIMEOUT_MESSAGE =
 private fun failureMessage(code: Int): String =
     when (code) {
         TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL -> {
-            "USSD is unavailable on this SIM now (no service, or another request or a call in progress)"
+            "The phone's telephony service is unavailable: the USSD request was not sent"
         }
 
         TelephonyManager.USSD_RETURN_FAILURE -> {
-            "The network refused the USSD request or ended it without an answer"
+            "The USSD request failed: the network did not complete it, or Android refused it (for example another " +
+                "request in progress, or a carrier that does not allow USSD from apps)"
         }
 
         else -> {
