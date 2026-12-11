@@ -185,10 +185,11 @@ class AutomationToolsTest {
             assertTrue(text(result).startsWith(McpToolUtils.UNTRUSTED_CONTENT_WARNING))
             val json = Json.parseToJsonElement(stripUntrustedWarning(text(result))).jsonObject
             assertEquals(2, json.getValue("count").jsonPrimitive.int)
-            val first = json.getValue("tasks").jsonArray[0].jsonObject
+            val tasks = json.getValue("tasks").jsonArray
+            val first = tasks[0].jsonObject
             assertEquals("Lights", first.getValue("name").jsonPrimitive.content)
             assertEquals("Home", first.getValue("project").jsonPrimitive.content)
-            assertEquals(JsonNull, json.getValue("tasks").jsonArray[1].jsonObject.getValue("project"))
+            assertEquals(JsonNull, tasks[1].jsonObject.getValue("project"))
         }
 
         @Test

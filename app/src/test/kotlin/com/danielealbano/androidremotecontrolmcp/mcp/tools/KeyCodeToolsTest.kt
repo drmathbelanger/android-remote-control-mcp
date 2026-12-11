@@ -241,7 +241,8 @@ class KeyCodeToolsTest {
             val json = Json.parseToJsonElement(text(handler.execute(null))).jsonObject
 
             assertEquals(2, json.getValue("count").jsonPrimitive.int)
-            assertEquals(VOLUME_UP, json.getValue("keys").jsonObject.getValue("KEYCODE_VOLUME_UP").jsonPrimitive.int)
+            val keys = json.getValue("keys").jsonObject
+            assertEquals(VOLUME_UP, keys.getValue("KEYCODE_VOLUME_UP").jsonPrimitive.int)
             assertEquals(
                 listOf("KEYCODE_MEDIA_NEXT"),
                 json.getValue("media_keys").jsonArray.map { it.jsonPrimitive.content },
