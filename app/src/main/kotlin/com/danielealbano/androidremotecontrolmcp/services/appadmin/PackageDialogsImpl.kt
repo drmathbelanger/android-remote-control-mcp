@@ -145,6 +145,9 @@ class PackageDialogsImpl
                 status: Int,
                 intent: Intent,
             ): DialogOutcome =
-                DialogOutcome.Failed(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+                DialogOutcome.Failed(
+                    status,
+                    intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE),
+                )
         }
     }

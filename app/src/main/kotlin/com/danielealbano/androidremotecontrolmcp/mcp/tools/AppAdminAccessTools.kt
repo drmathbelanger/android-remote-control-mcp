@@ -31,7 +31,12 @@ private fun permissionOf(arguments: JsonObject?): String =
     )
 
 private fun opOf(value: String): String =
-    ShellArgs.matching(value, APP_OP_NAME, "an app op name such as 'RUN_IN_BACKGROUND'", PARAM_OP)
+    ShellArgs.matching(
+        value,
+        APP_OP_NAME,
+        "an app op name such as 'RUN_IN_BACKGROUND'",
+        PARAM_OP,
+    )
 
 private fun permissionSchema(): ToolSchema =
     appAdminSchema(listOf(APP_ADMIN_PACKAGE_ID, PARAM_PERMISSION)) {

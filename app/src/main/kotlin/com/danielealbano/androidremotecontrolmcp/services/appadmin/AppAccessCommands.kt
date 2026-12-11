@@ -63,5 +63,6 @@ internal object AppAccessCommands {
         packageName: String,
         user: Int,
     ): String =
-        "cmd shortcut get-shortcuts --user $user --flags $SHORTCUT_MATCH_ALL_FLAGS " + ShellArgs.quote(packageName)
+        "cmd shortcut get-shortcuts --user $user --flags $SHORTCUT_MATCH_ALL_FLAGS " +
+            ShellArgs.quote(packageName)
 }

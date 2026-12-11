@@ -17,8 +17,7 @@ internal fun appAdminSchema(
 ): ToolSchema = ToolSchema(properties = buildJsonObject(properties), required = required)
 
 /** The schema of an app administration tool whose only parameter is `package_id`. */
-internal fun appAdminPackageSchema(): ToolSchema =
-    appAdminSchema(listOf(APP_ADMIN_PACKAGE_ID)) { appAdminPackageId() }
+internal fun appAdminPackageSchema(): ToolSchema = appAdminSchema(listOf(APP_ADMIN_PACKAGE_ID)) { appAdminPackageId() }
 
 /** The `package_id` property. */
 internal fun JsonObjectBuilder.appAdminPackageId() {
