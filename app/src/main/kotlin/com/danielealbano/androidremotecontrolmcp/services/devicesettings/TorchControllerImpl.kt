@@ -25,7 +25,7 @@ class TorchControllerImpl
         @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : TorchController {
         private val cameraManager: CameraManager
-            get() = context.getSystemService(CameraManager::class.java)
+            get() = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
 
         override suspend fun states(): List<TorchState> {
             val cameras = withContext(ioDispatcher) { flashCameras() }
