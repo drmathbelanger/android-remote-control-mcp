@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Display
+import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.util.TimeZone
 import javax.inject.Inject
 
@@ -15,16 +18,30 @@ private const val MILLIS_PER_MINUTE = 60_000
 private const val DEGREES_PER_QUARTER_TURN = 90
 private const val HEADROOM_FORECAST_SECONDS = 0
 
-/** [DeviceStatusProvider] over `Build`, `SystemClock`, the display, battery, storage, memory and thermal APIs. */
+/**
+ * [DeviceStatusProvider] over `Build`, `SystemClock`, the display, battery, storage, memory and thermal APIs, on the IO
+ * dispatcher (statfs and the system services block).
+ */
 class DeviceStatusProviderImpl
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : DeviceStatusProvider {
         private val batteryReader = BatteryReader(context)
         private val storageReader = StorageReader(context)
 
-        override fun deviceInfo(): DeviceInfo {
+        override suspend fun deviceInfo(): DeviceInfo = withContext(ioDispatcher) { readDeviceInfo() }
+
+        override suspend fun battery(): BatteryStatus = withContext(ioDispatcher) { batteryReader.read() }
+
+        override suspend fun storage(): List<StorageVolumeStatus> = withContext(ioDispatcher) { storageReader.read() }
+
+        override suspend fun memory(): MemoryStatus = withContext(ioDispatcher) { readMemory() }
+
+        override suspend fun thermal(): ThermalStatus = withContext(ioDispatcher) { readThermal() }
+
+        private fun readDeviceInfo(): DeviceInfo {
             val elapsed = SystemClock.elapsedRealtime()
             val now = System.currentTimeMillis()
             val zone = TimeZone.getDefault()
@@ -56,11 +73,7 @@ class DeviceStatusProviderImpl
             )
         }
 
-        override fun battery(): BatteryStatus = batteryReader.read()
-
-        override fun storage(): List<StorageVolumeStatus> = storageReader.read()
-
-        override fun memory(): MemoryStatus {
+        private fun readMemory(): MemoryStatus {
             val info = ActivityManager.MemoryInfo()
             context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(info)
             return MemoryStatus(
@@ -73,7 +86,7 @@ class DeviceStatusProviderImpl
             )
         }
 
-        override fun thermal(): ThermalStatus {
+        private fun readThermal(): ThermalStatus {
             val power = context.getSystemService(PowerManager::class.java)
             return ThermalStatus(
                 status = DeviceStatusCodes.thermalStatus(power?.currentThermalStatus ?: Int.MIN_VALUE),

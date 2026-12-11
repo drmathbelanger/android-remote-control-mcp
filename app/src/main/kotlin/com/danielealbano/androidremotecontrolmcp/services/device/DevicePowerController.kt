@@ -1,6 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.services.device
 
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.di.IoDispatcher
+import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.shell.CommandPatterns
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandResult
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,7 +40,8 @@ interface DevicePowerController {
      * Starts [action]: its command runs elevated after a [DevicePowerControllerImpl.START_DELAY_SECONDS]-second
      * delay, in a scope that outlives the call, and this returns once the command ended or the early window passed,
      * whichever comes first. A refusal within the window (elevation off, blocklist, no backend) is thrown as the
-     * runner throws it.
+     * runner throws it; the bare command (`svc power reboot`) matching the Shell blocklist is refused first, as the
+     * blocklist would not match the command with its delay.
      */
     suspend fun request(action: PowerAction): PowerOutcome
 }
@@ -45,16 +49,24 @@ interface DevicePowerController {
 @Singleton
 class DevicePowerControllerImpl internal constructor(
     private val runner: ElevatedCommandRunner,
+    private val settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val earlyOutcomeMs: Long,
 ) : DevicePowerController {
     @Inject
     constructor(
         runner: ElevatedCommandRunner,
+        settings: SettingsRepository,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ) : this(runner, CoroutineScope(SupervisorJob() + ioDispatcher), EARLY_OUTCOME_MS)
+    ) : this(runner, settings, CoroutineScope(SupervisorJob() + ioDispatcher), EARLY_OUTCOME_MS)
 
     override suspend fun request(action: PowerAction): PowerOutcome {
+        val blocklist = settings.getServerConfig().shellConfig.blocklist
+        CommandPatterns.firstBlocklistMatch(blocklist, action.command)?.let { pattern ->
+            throw McpToolException.PermissionDenied(
+                "Refused: the command matches the shell blocklist pattern '$pattern'.",
+            )
+        }
         val run = scope.async { runner.run(commandOf(action), action.justification) }
         val result = withTimeoutOrNull(earlyOutcomeMs) { run.await() }
         return if (result == null) PowerOutcome.Pending else PowerOutcome.Ended(result)

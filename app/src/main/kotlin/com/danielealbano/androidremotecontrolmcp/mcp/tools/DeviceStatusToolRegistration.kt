@@ -68,7 +68,7 @@ private fun registerDiagnosticsTools(
         ShutdownDeviceHandler(deps.power).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(ReadLogcatHandler.TOOL_NAME)) {
-        ReadLogcatHandler(deps.logcat, deps.elevated).register(registrar, toolNamePrefix)
+        ReadLogcatHandler(deps.logcat, deps.elevated, deps.settings).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(DumpsysHandler.TOOL_NAME)) {
         DumpsysHandler(deps.elevated).register(registrar, toolNamePrefix)

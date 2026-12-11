@@ -12,13 +12,14 @@ internal object SensorToolParams {
     private const val MAX_NAME_CHARS = 200
     const val DEFAULT_DURATION_MS = 2_000L
 
+    val TYPES = 1L..Int.MAX_VALUE
     val SAMPLES = 1L..MAX_SAMPLES
     val DURATION_MS = 1L..MAX_DURATION_MS
     val RATES = SensorRate.entries.associateBy { it.wireName }
 
     fun read(arguments: JsonObject?): SensorReadRequest =
         SensorReadRequest(
-            type = McpToolUtils.requireInt(arguments, "type"),
+            type = type(arguments),
             name = name(arguments),
             maxSamples = inRange(arguments, "samples", 1L, SAMPLES).toInt(),
             durationMs = inRange(arguments, "duration_ms", DEFAULT_DURATION_MS, DURATION_MS),
@@ -39,6 +40,12 @@ internal object SensorToolParams {
             )
         }
         return value
+    }
+
+    private fun type(arguments: JsonObject?): Int {
+        val type = McpToolUtils.requireInt(arguments, "type")
+        if (type < 1) throw McpToolException.InvalidParams("Parameter 'type' must be a sensor type from list_sensors")
+        return type
     }
 
     private fun name(arguments: JsonObject?): String? {

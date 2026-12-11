@@ -33,8 +33,8 @@ private suspend fun requestPower(
             McpToolUtils.textResult(
                 "Requested: once the elevated command '${DevicePowerControllerImpl.commandOf(action)}' is approved " +
                     "on the phone (at once when auto-allowed or allowlisted), ${HAPPENING.getValue(action)} $SECONDS " +
-                    "seconds later and this server stops. If the server still answers after that, the command " +
-                    "failed: shell_list shows it.",
+                    "seconds later and this server stops. If the server still answers after that, the command was " +
+                    "refused, timed out or failed: the server log shows the approval, shell_list the command.",
             )
         }
 

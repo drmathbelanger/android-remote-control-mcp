@@ -26,8 +26,8 @@ internal suspend fun collectSamples(
     register: (onSample: (SensorSample) -> Unit) -> SensorRegistration?,
 ): SampleBatch? {
     val channel = Channel<SensorSample>(maxSamples, BufferOverflow.DROP_LATEST)
-    val registration = register { sample -> channel.trySend(sample) } ?: return null
     val samples = ArrayList<SensorSample>(maxSamples)
+    val registration = register { sample -> channel.trySend(sample) } ?: return null
     try {
         val completed =
             withTimeoutOrNull(durationMs) {

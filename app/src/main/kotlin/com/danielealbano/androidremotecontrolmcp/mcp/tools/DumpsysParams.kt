@@ -39,13 +39,13 @@ internal object DumpsysParams {
             offset = SensorToolParams.inRange(arguments, "offset", 0L, OFFSET),
         )
 
-    /** `dumpsys <service> <args>`, piped through `tail -c +<offset + 1>` when [DumpsysRequest.offset] is not 0. */
+    /** `dumpsys <service> <args>`, piped through `tail -c '+<offset + 1>'` when [DumpsysRequest.offset] is not 0. */
     fun command(request: DumpsysRequest): String =
         buildString {
             append("dumpsys ")
             append(ShellArgs.quote(request.service))
             request.args.forEach { append(' ').append(ShellArgs.quote(it)) }
-            if (request.offset > 0) append(" | tail -c +${request.offset + 1}")
+            if (request.offset > 0) append(" | tail -c ").append(ShellArgs.quote("+${request.offset + 1}"))
         }
 
     private fun args(arguments: JsonObject?): List<String> {

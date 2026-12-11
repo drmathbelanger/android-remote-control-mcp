@@ -14,7 +14,7 @@ private fun untrusted(json: JsonObject): CallToolResult = McpToolUtils.untrusted
 class GetDeviceInfoHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult = untrusted(DeviceStatusJson.deviceInfo(status.deviceInfo()))
+    suspend fun execute(): CallToolResult = untrusted(DeviceStatusJson.deviceInfo(status.deviceInfo()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -40,7 +40,7 @@ class GetDeviceInfoHandler(
 class GetBatteryStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult = untrusted(DeviceStatusJson.battery(status.battery()))
+    suspend fun execute(): CallToolResult = untrusted(DeviceStatusJson.battery(status.battery()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -67,7 +67,7 @@ class GetBatteryStatusHandler(
 class GetStorageStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult = untrusted(DeviceStatusJson.storage(status.storage()))
+    suspend fun execute(): CallToolResult = untrusted(DeviceStatusJson.storage(status.storage()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -93,7 +93,7 @@ class GetStorageStatusHandler(
 class GetMemoryStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult = untrusted(DeviceStatusJson.memory(status.memory()))
+    suspend fun execute(): CallToolResult = untrusted(DeviceStatusJson.memory(status.memory()))
 
     fun register(
         registrar: LoggedToolRegistrar,

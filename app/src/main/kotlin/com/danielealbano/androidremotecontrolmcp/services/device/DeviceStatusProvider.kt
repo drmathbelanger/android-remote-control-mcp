@@ -1,15 +1,15 @@
 package com.danielealbano.androidremotecontrolmcp.services.device
 
-/** Reads the phone's state through public framework APIs, with no permission. */
+/** Reads the phone's state through public framework APIs, with no permission, off the caller's thread. */
 interface DeviceStatusProvider {
-    fun deviceInfo(): DeviceInfo
+    suspend fun deviceInfo(): DeviceInfo
 
-    fun battery(): BatteryStatus
+    suspend fun battery(): BatteryStatus
 
     /** Every storage volume Android lists for this user, the primary one first. */
-    fun storage(): List<StorageVolumeStatus>
+    suspend fun storage(): List<StorageVolumeStatus>
 
-    fun memory(): MemoryStatus
+    suspend fun memory(): MemoryStatus
 
-    fun thermal(): ThermalStatus
+    suspend fun thermal(): ThermalStatus
 }

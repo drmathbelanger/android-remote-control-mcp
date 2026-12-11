@@ -69,7 +69,7 @@ internal object DeviceStatusToolSchemas {
         ToolSchema(
             properties =
                 buildJsonObject {
-                    property("type", "integer", "The sensor type, as list_sensors gives it (1 = accelerometer)")
+                    integer("type", SensorToolParams.TYPES, "Sensor type from list_sensors (1 = accelerometer)")
                     property("name", "string", "The exact name of one of several sensors of this type")
                     integer("samples", SensorToolParams.SAMPLES, "Events to collect (default 1)")
                     integer(

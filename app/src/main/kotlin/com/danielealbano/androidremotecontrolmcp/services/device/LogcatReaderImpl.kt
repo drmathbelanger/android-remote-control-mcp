@@ -37,7 +37,7 @@ class LogcatReaderImpl
 
         override fun uidOf(packageName: String): Int? =
             try {
-                context.packageManager.getPackageUid(packageName, 0)
+                context.packageManager.getPackageUid(packageName, PackageManager.PackageInfoFlags.of(0))
             } catch (_: PackageManager.NameNotFoundException) {
                 null
             }
@@ -57,6 +57,8 @@ class LogcatReaderImpl
                 }
             }
 
+        // The watchdog stops logcat at the deadline, and also when the call is cancelled (its cancellation stops the
+        // watchdog, whose finally kills the process): the blocked read then ends, as the pipe closes
         private suspend fun readWithDeadline(
             process: Process,
             maxLines: Int,
@@ -67,15 +69,18 @@ class LogcatReaderImpl
                 coroutineScope {
                     val watchdog =
                         launch {
-                            delay(DUMP_TIMEOUT_MS)
-                            timedOut.set(true)
-                            process.destroyForcibly()
+                            try {
+                                delay(DUMP_TIMEOUT_MS)
+                                timedOut.set(true)
+                            } finally {
+                                process.destroyForcibly()
+                            }
                         }
-                    val read = runInterruptible { readTail(process, maxLines, maxBytes) }
+                    val read = runInterruptible { readTail(process, maxLines, maxBytes, timedOut) }
                     watchdog.cancel()
                     read
                 }
-            if (timedOut.get()) {
+            if (tail == null || timedOut.get()) {
                 throw McpToolException.ActionFailed(
                     "logcat did not end within $DUMP_TIMEOUT_SECONDS seconds: narrow the filters",
                 )
@@ -83,11 +88,19 @@ class LogcatReaderImpl
             return tail
         }
 
+        // Null when the watchdog closed the stream; a read error before the deadline is an error of its own
         private fun readTail(
             process: Process,
             maxLines: Int,
             maxBytes: Int,
-        ): LogTail = process.inputStream.bufferedReader().useLines { LogTails.of(it, maxLines, maxBytes) }
+            timedOut: AtomicBoolean,
+        ): LogTail? =
+            try {
+                process.inputStream.bufferedReader().useLines { LogTails.of(it, maxLines, maxBytes) }
+            } catch (e: IOException) {
+                if (!timedOut.get()) throw McpToolException.ActionFailed("logcat output could not be read", e)
+                null
+            }
 
         private fun start(args: List<String>): Process =
             try {
