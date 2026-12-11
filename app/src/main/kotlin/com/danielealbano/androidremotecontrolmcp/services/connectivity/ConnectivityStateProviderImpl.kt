@@ -92,8 +92,10 @@ class ConnectivityStateProviderImpl
                 Radio.LOCATION -> context.getSystemService(LocationManager::class.java)?.isLocationEnabled
             }
 
-        private fun isAirplaneModeOn(): Boolean =
-            Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+        private fun isAirplaneModeOn(): Boolean {
+            val setting = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0)
+            return setting == 1
+        }
 
         override fun hasFineLocation(): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
