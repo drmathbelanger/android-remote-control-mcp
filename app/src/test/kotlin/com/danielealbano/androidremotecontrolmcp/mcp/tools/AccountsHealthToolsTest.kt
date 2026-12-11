@@ -45,8 +45,10 @@ class AccountsHealthToolsTest {
         val disabled =
             registered(ToolPermissionsConfig(disabledParams = mapOf("list_accounts" to setOf("include_hidden"))))
 
-        assertTrue(enabled.schemas.first().properties?.containsKey("include_hidden") == true)
-        assertFalse(disabled.schemas.first().properties?.containsKey("include_hidden") == true)
+        val enabledProperties = enabled.schemas.first().properties
+        val disabledProperties = disabled.schemas.first().properties
+        assertTrue(enabledProperties?.containsKey("include_hidden") == true)
+        assertFalse(disabledProperties?.containsKey("include_hidden") == true)
     }
 
     @Test

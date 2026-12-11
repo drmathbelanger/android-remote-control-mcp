@@ -53,12 +53,6 @@ private fun arguments(vararg pairs: Pair<String, Any>): JsonObject =
 
 private val STEPS = arguments("type" to "steps")
 
-private suspend fun AccountsHealthToolFixture.read(values: JsonObject) =
-    ReadHealthRecordsHandler(context).execute(values)
-
-private suspend fun AccountsHealthToolFixture.aggregate(values: JsonObject) =
-    AggregateHealthDataHandler(context).execute(values)
-
 @DisplayName("read_health_records and aggregate_health_data")
 class AccountsHealthReadToolsTest {
     @Test
@@ -77,6 +71,8 @@ class AccountsHealthReadToolsTest {
             assertEquals(McpToolUtils.UNTRUSTED_CONTENT_WARNING, firstLineOf(result))
             val json = jsonOf(result)
             assertEquals(JsonPrimitive("sleep"), json["type"])
+            assertEquals(JsonPrimitive("2026-12-04T10:00-05:00"), json["start_time"])
+            assertEquals(JsonPrimitive("2026-12-11T10:00-05:00"), json["end_time"])
             assertEquals(JsonPrimitive("42"), json["next_page_token"])
             val record = json["records"]!!.jsonArray.single().jsonObject
             assertEquals(JsonPrimitive("r1"), record["id"])
@@ -134,7 +130,7 @@ class AccountsHealthReadToolsTest {
                     arguments("type" to "steps", "ascending" to "true") to "ascending: expected a boolean",
                 )
             invalid.forEach { (values, message) ->
-                val error = healthToolFailure { tools.read(values) }
+                val error = toolFailure { tools.read(values) }
                 assertEquals(message, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
             }
             coVerify(exactly = 0) { tools.health.readRecords(any()) }
@@ -146,7 +142,7 @@ class AccountsHealthReadToolsTest {
             val tools = AccountsHealthToolFixture()
             every { tools.health.isGranted(HealthRecordType.STEPS.permission) } returns false
 
-            val error = healthToolFailure { tools.read(STEPS) }
+            val error = toolFailure { tools.read(STEPS) }
 
             assertEquals(
                 "Health Connect permission android.permission.health.READ_STEPS is not granted: grant it with " +
@@ -172,14 +168,14 @@ class AccountsHealthReadToolsTest {
             failures.forEach { (failure, expected) ->
                 coEvery { tools.health.readRecords(any()) } throws failure
 
-                val error = healthToolFailure { tools.read(STEPS) }
+                val error = toolFailure { tools.read(STEPS) }
 
                 assertInstanceOf(expected, error)
                 assertNull(error?.cause)
             }
             coEvery { tools.health.readRecords(any()) } throws HealthConnectFailure.Failed(CODE_IO)
-            val failed = healthToolFailure { tools.read(STEPS) }
-            assertEquals("Health Connect failed with error code 5", failed?.message)
+            val failed = toolFailure { tools.read(STEPS) }
+            assertEquals("Health Connect failed with error code 4", failed?.message)
         }
 
     @Test
@@ -188,7 +184,7 @@ class AccountsHealthReadToolsTest {
             val tools = AccountsHealthToolFixture()
             every { tools.health.isAvailable() } returns false
 
-            val error = healthToolFailure { tools.read(STEPS) }
+            val error = toolFailure { tools.read(STEPS) }
 
             assertEquals(
                 "Health Connect is not available on this phone",
@@ -277,17 +273,17 @@ class AccountsHealthReadToolsTest {
                     arguments("type" to "steps", "group_by" to "week") to "group_by: expected day|none",
                 )
             invalid.forEach { (values, message) ->
-                val error = healthToolFailure { tools.aggregate(values) }
+                val error = toolFailure { tools.aggregate(values) }
                 assertEquals(message, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
             }
 
             every { tools.health.isGranted(HealthRecordType.STEPS.permission) } returns false
-            val denied = healthToolFailure { tools.aggregate(STEPS) }
+            val denied = toolFailure { tools.aggregate(STEPS) }
             assertInstanceOf(McpToolException.PermissionDenied::class.java, denied)
 
             every { tools.health.isGranted(any()) } returns true
             coEvery { tools.health.aggregateByDay(any(), any(), any()) } throws HealthConnectFailure.RateLimited()
-            val limited = healthToolFailure { tools.aggregate(STEPS) }
+            val limited = toolFailure { tools.aggregate(STEPS) }
             assertEquals(
                 "Health Connect's rate limit was reached: retry in a few minutes",
                 assertInstanceOf(McpToolException.ActionFailed::class.java, limited).message,
@@ -296,6 +292,6 @@ class AccountsHealthReadToolsTest {
 
     private companion object {
         const val SECONDS_PER_WEEK = 7L * 24 * 60 * 60
-        const val CODE_IO = 5
+        const val CODE_IO = 4
     }
 }

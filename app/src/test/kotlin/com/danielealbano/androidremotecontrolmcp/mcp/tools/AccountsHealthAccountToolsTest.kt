@@ -104,25 +104,31 @@ class AccountsHealthAccountToolsTest {
             coEvery { tools.accounts.visibleAccounts() } returns emptyList()
 
             val notBooleanArguments = buildJsonObject { put("include_hidden", "yes") }
-            val notBoolean = healthToolFailure { handler(tools).execute(notBooleanArguments) }
+            val notBoolean = toolFailure { handler(tools).execute(notBooleanArguments) }
             assertEquals(
                 "include_hidden: expected a boolean",
                 assertInstanceOf(McpToolException.InvalidParams::class.java, notBoolean).message,
             )
 
-            coEvery { tools.elevated.run(any(), any()) } returns ElevatedCommandResult(1, "secret account names", false)
-            val failed = healthToolFailure { handler(tools).execute(withHidden) }
+            coEvery { tools.elevated.run(any(), any()) } returns ElevatedCommandResult(1, "Can't find service", false)
+            val failed = toolFailure { handler(tools).execute(withHidden) }
             assertEquals(
-                "'dumpsys account' failed with exit code 1",
+                "'dumpsys account' failed with exit code 1: Can't find service",
                 assertInstanceOf(McpToolException.ActionFailed::class.java, failed).message,
             )
 
+            val privacyOn = AccountsHealthToolFixture(privacyEnabled = true)
+            coEvery { privacyOn.accounts.visibleAccounts() } returns emptyList()
+            coEvery { privacyOn.elevated.run(any(), any()) } returns ElevatedCommandResult(1, ANN, false)
+            val hidden = toolFailure { handler(privacyOn).execute(withHidden) }
+            assertEquals("'dumpsys account' failed with exit code 1", hidden?.message)
+
             coEvery { tools.elevated.run(any(), any()) } throws McpToolException.PermissionDenied("Refused")
-            val refused = healthToolFailure { handler(tools).execute(withHidden) }
+            val refused = toolFailure { handler(tools).execute(withHidden) }
             assertInstanceOf(McpToolException.PermissionDenied::class.java, refused)
 
             coEvery { tools.accounts.visibleAccounts() } throws SecurityException("no")
-            val denied = healthToolFailure { handler(tools).execute(buildJsonObject { }) }
+            val denied = toolFailure { handler(tools).execute(buildJsonObject { }) }
             assertEquals(
                 "Android refused the account list to this app",
                 assertInstanceOf(McpToolException.PermissionDenied::class.java, denied).message,
@@ -151,8 +157,11 @@ class AccountsHealthAccountToolsTest {
         val disabled = AccountsHealthRegistrationProbe.register { handler(tools, false).register(it, PREFIX) }
 
         assertEquals(listOf("${PREFIX}list_accounts"), enabled.names)
-        assertEquals(true, enabled.descriptions.single().contains("include_hidden"))
-        assertFalse(disabled.descriptions.single().contains("include_hidden"))
-        assertFalse(disabled.schemas.single().properties?.containsKey("include_hidden") == true)
+        val enabledDescription = enabled.descriptions.single()
+        val disabledDescription = disabled.descriptions.single()
+        val disabledProperties = disabled.schemas.single().properties
+        assertEquals(true, enabledDescription.contains("include_hidden"))
+        assertFalse(disabledDescription.contains("include_hidden"))
+        assertFalse(disabledProperties?.containsKey("include_hidden") == true)
     }
 }

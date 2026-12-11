@@ -100,12 +100,12 @@ class AccountsHealthStatusToolsTest {
             )
 
             every { tools.health.openPermissionScreen() } returns false
-            val noScreen = healthToolFailure { handler.execute(noArguments) }
+            val noScreen = toolFailure { handler.execute(noArguments) }
             assertInstanceOf(McpToolException.ActionFailed::class.java, noScreen)
 
             every { tools.health.isAvailable() } returns false
             every { tools.health.sdkInt } returns ANDROID_13
-            val unavailable = healthToolFailure { handler.execute(noArguments) }
+            val unavailable = toolFailure { handler.execute(noArguments) }
             assertEquals(
                 "Health Connect is part of Android from Android 14 (API 34); this phone runs API 33",
                 assertInstanceOf(McpToolException.ActionFailed::class.java, unavailable).message,

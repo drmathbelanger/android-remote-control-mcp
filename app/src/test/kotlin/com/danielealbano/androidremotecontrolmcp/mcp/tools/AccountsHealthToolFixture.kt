@@ -18,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import kotlinx.serialization.json.JsonObject
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -45,8 +46,11 @@ internal class AccountsHealthToolFixture(
             AccountsHealthToolDeps(accounts, health, elevated, privacyModeManager),
             PrivacyToolDeps(gate, PlaceholderSubstitutor(PseudonymStore()), ScreenshotRedactor()),
             PREFIX,
-            HEALTH_TEST_CLOCK,
-        )
+        ) { HEALTH_TEST_CLOCK }
+
+    suspend fun read(values: JsonObject) = ReadHealthRecordsHandler(context).execute(values)
+
+    suspend fun aggregate(values: JsonObject) = AggregateHealthDataHandler(context).execute(values)
 
     init {
         every { health.sdkInt } returns ANDROID_17
@@ -88,5 +92,4 @@ internal object AccountsHealthRegistrationProbe {
 }
 
 /** The failure of [block], or null when it succeeded. */
-internal suspend fun healthToolFailure(block: suspend () -> Unit): Throwable? =
-    runCatching { block() }.exceptionOrNull()
+internal suspend fun toolFailure(block: suspend () -> Unit): Throwable? = runCatching { block() }.exceptionOrNull()
