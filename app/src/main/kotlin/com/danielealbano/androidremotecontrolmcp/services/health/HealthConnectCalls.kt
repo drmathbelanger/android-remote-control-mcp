@@ -16,15 +16,16 @@ internal const val HEALTH_CONNECT_TIMEOUT_MS = 30_000L
 // The callbacks run on the binder thread that delivers them: they only resume the coroutine
 private val DIRECT_EXECUTOR = Executor { it.run() }
 
+/** One `HealthConnectManager` call: it gets the executor and the receiver to pass to the manager's method. */
+internal typealias HealthConnectCall<T> = (Executor, OutcomeReceiver<T, HealthConnectException>) -> Unit
+
 /**
  * Runs one asynchronous Health Connect call as a suspending one: [call] gets the executor and the receiver to pass to
  * the `HealthConnectManager` method. Throws [HealthConnectFailure]: [HealthConnectFailure.TimedOut] past
  * [HEALTH_CONNECT_TIMEOUT_MS], or the failure of the error Health Connect reported.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-internal suspend fun <T : Any> awaitHealthConnect(
-    call: (Executor, OutcomeReceiver<T, HealthConnectException>) -> Unit,
-): T =
+internal suspend fun <T : Any> awaitHealthConnect(call: HealthConnectCall<T>): T =
     withTimeoutOrNull(HEALTH_CONNECT_TIMEOUT_MS) {
         suspendCancellableCoroutine { continuation ->
             val receiver =

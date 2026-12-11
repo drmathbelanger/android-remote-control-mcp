@@ -13,6 +13,9 @@ sealed class HealthConnectFailure(
     /** Health Connect's rate limit was reached. */
     class RateLimited : HealthConnectFailure("Health Connect rate limit reached")
 
+    /** This phone's Health Connect lacks what the call needs (a newer SDK extension). */
+    class Unsupported : HealthConnectFailure("Health Connect version too old for this call")
+
     /** Health Connect did not answer in time. */
     class TimedOut : HealthConnectFailure("Health Connect did not answer")
 

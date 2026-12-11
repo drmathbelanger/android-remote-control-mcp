@@ -24,7 +24,9 @@ import android.health.connect.datatypes.units.Length
 import android.health.connect.datatypes.units.Mass
 import android.health.connect.datatypes.units.Pressure
 import android.os.Build
+import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresExtension
 import java.time.LocalDate
 import java.time.Period
 
@@ -108,10 +110,36 @@ internal class MetricSpec<T : Any>(
             .build()
 }
 
-/** The [MetricSpec]s of each aggregatable [HealthRecordType], named as in [HealthRecordType.metrics]. */
+/** The SDK extension of Android 14 that added the blood pressure aggregation types (base API 35). */
+private const val BLOOD_PRESSURE_EXTENSION = 10
+
+/**
+ * The [MetricSpec]s of each aggregatable [HealthRecordType], named as in [HealthRecordType.metrics]. Blood pressure's
+ * aggregation types exist only from SDK extension 10 of Android 14: they are built on demand, after that check, so a
+ * phone without them refuses blood pressure alone with [HealthConnectFailure.Unsupported].
+ */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal object FrameworkMetricSpecs {
-    fun of(type: HealthRecordType): List<MetricSpec<*>> = SPECS[type].orEmpty()
+    fun of(type: HealthRecordType): List<MetricSpec<*>> =
+        if (type == HealthRecordType.BLOOD_PRESSURE) bloodPressure() else SPECS[type].orEmpty()
+
+    private fun bloodPressure(): List<MetricSpec<*>> {
+        if (SdkExtensions.getExtensionVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) < BLOOD_PRESSURE_EXTENSION) {
+            throw HealthConnectFailure.Unsupported()
+        }
+        return bloodPressureSpecs()
+    }
+
+    @RequiresExtension(extension = Build.VERSION_CODES.UPSIDE_DOWN_CAKE, version = BLOOD_PRESSURE_EXTENSION)
+    private fun bloodPressureSpecs(): List<MetricSpec<*>> =
+        listOf(
+            MetricSpec("systolic_mmhg_avg", BloodPressureRecord.SYSTOLIC_AVG, ::mmHg),
+            MetricSpec("systolic_mmhg_min", BloodPressureRecord.SYSTOLIC_MIN, ::mmHg),
+            MetricSpec("systolic_mmhg_max", BloodPressureRecord.SYSTOLIC_MAX, ::mmHg),
+            MetricSpec("diastolic_mmhg_avg", BloodPressureRecord.DIASTOLIC_AVG, ::mmHg),
+            MetricSpec("diastolic_mmhg_min", BloodPressureRecord.DIASTOLIC_MIN, ::mmHg),
+            MetricSpec("diastolic_mmhg_max", BloodPressureRecord.DIASTOLIC_MAX, ::mmHg),
+        )
 
     private fun kcal(calories: Double): Double = calories / CALORIES_PER_KCAL
 
@@ -148,15 +176,6 @@ internal object FrameworkMetricSpecs {
                     MetricSpec("bpm_avg", RestingHeartRateRecord.BPM_AVG) { it },
                     MetricSpec("bpm_min", RestingHeartRateRecord.BPM_MIN) { it },
                     MetricSpec("bpm_max", RestingHeartRateRecord.BPM_MAX) { it },
-                ),
-            HealthRecordType.BLOOD_PRESSURE to
-                listOf(
-                    MetricSpec("systolic_mmhg_avg", BloodPressureRecord.SYSTOLIC_AVG, ::mmHg),
-                    MetricSpec("systolic_mmhg_min", BloodPressureRecord.SYSTOLIC_MIN, ::mmHg),
-                    MetricSpec("systolic_mmhg_max", BloodPressureRecord.SYSTOLIC_MAX, ::mmHg),
-                    MetricSpec("diastolic_mmhg_avg", BloodPressureRecord.DIASTOLIC_AVG, ::mmHg),
-                    MetricSpec("diastolic_mmhg_min", BloodPressureRecord.DIASTOLIC_MIN, ::mmHg),
-                    MetricSpec("diastolic_mmhg_max", BloodPressureRecord.DIASTOLIC_MAX, ::mmHg),
                 ),
             HealthRecordType.WEIGHT to
                 listOf(

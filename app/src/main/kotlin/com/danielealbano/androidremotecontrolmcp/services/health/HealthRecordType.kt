@@ -65,10 +65,10 @@ enum class HealthRecordType(
     val permission: String get() = "$HEALTH_PERMISSION_PREFIX$permissionSuffix"
 
     companion object {
-        /** Reads records older than 30 days before the first grant (Android 15 and later). */
+        /** Reads records older than 30 days before the first grant (from SDK extension 13 of Android 14). */
         const val HISTORY_PERMISSION = "android.permission.health.READ_HEALTH_DATA_HISTORY"
 
-        /** Reads other apps' records while this app is not in the foreground. */
+        /** Reads other apps' records while this app is not in the foreground (from SDK extension 13 of Android 14). */
         const val BACKGROUND_PERMISSION = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
 
         /** The type named [key], or null. */

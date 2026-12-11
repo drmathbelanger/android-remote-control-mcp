@@ -16,7 +16,7 @@ object DumpsysAccountParser {
     private val USER_LINE = Regex("""^\s*User UserInfo\{(\d+):.*$""")
 
     // Greedy name: a name holding ", type=" still ends at the last one, before the type
-    private val ACCOUNT_LINE = Regex("""^\s*Account \{name=(.*), type=([^,{}]+)}\s*$""")
+    private val ACCOUNT_LINE = Regex("""^\s*Account \{name=(.*), type=([^,\{\}]+)\}\s*$""")
 
     fun parse(output: String): List<ElevatedAccount> {
         var userId: Int? = null

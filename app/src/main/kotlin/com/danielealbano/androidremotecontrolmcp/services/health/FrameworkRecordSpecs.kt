@@ -34,8 +34,7 @@ internal const val CALORIES_PER_KCAL = 1000.0
 /** Grams (Health Connect's mass unit) in one kilogram. */
 internal const val GRAMS_PER_KG = 1000.0
 
-/** The names of `SleepSessionRecord.StageType`'s stages. */
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+/** The names of `SleepSessionRecord.StageType`'s stages (compile-time constants, no class is loaded). */
 private val SLEEP_STAGES: Map<Int, String> =
     mapOf(
         SleepSessionRecord.StageType.STAGE_TYPE_UNKNOWN to "unknown",

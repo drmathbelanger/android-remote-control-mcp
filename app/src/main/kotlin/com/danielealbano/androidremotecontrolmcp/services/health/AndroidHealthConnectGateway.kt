@@ -15,9 +15,11 @@ import javax.inject.Inject
 // HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS, kept as text so the class is not touched below Android 14
 private const val ACTION_MANAGE_HEALTH_PERMISSIONS = "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS"
 
+private const val GRANTED = PackageManager.PERMISSION_GRANTED
+
 /**
  * [HealthConnectGateway] over the framework's `HealthConnectManager`, which exists from Android 14 (API 34): below it
- * every read throws [HealthConnectFailure.NotAvailable] and no Health Connect class is ever loaded.
+ * every read throws [HealthConnectFailure.NotAvailable] before any Health Connect class is used.
  */
 class AndroidHealthConnectGateway
     @Inject
@@ -29,13 +31,13 @@ class AndroidHealthConnectGateway
         override val packageName: String get() = context.packageName
 
         override fun isAvailable(): Boolean =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && managerOrNull() != null
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                managerOrNull() != null
 
-        override fun isGranted(permission: String): Boolean =
-            context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        override fun isGranted(permission: String): Boolean = context.checkSelfPermission(permission) == GRANTED
 
         override suspend fun readRecords(query: HealthReadQuery): HealthRecordPage {
-            requireAvailable()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw HealthConnectFailure.NotAvailable()
             return FrameworkHealthRecords.read(manager(), query, ZoneId.systemDefault())
         }
 
@@ -44,7 +46,7 @@ class AndroidHealthConnectGateway
             firstDay: LocalDate,
             lastDay: LocalDate,
         ): List<HealthMetricValue> {
-            requireAvailable()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw HealthConnectFailure.NotAvailable()
             return FrameworkHealthMetrics.total(manager(), type, firstDay, lastDay)
         }
 
@@ -53,7 +55,7 @@ class AndroidHealthConnectGateway
             firstDay: LocalDate,
             lastDay: LocalDate,
         ): List<HealthDayTotals> {
-            requireAvailable()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) throw HealthConnectFailure.NotAvailable()
             return FrameworkHealthMetrics.byDay(manager(), type, firstDay, lastDay)
         }
 
@@ -68,10 +70,6 @@ class AndroidHealthConnectGateway
             } catch (_: ActivityNotFoundException) {
                 false
             }
-        }
-
-        private fun requireAvailable() {
-            if (!isAvailable()) throw HealthConnectFailure.NotAvailable()
         }
 
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
