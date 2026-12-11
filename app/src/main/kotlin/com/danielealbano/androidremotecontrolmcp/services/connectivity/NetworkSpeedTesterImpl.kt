@@ -113,7 +113,7 @@ class NetworkSpeedTesterImpl
             var stoppedBy: String? = null
             while (stoppedBy == null) {
                 val read = readOrTimeout(body, buffer)
-                if (read > 0) total += read
+                if (read != null && read > 0) total += read
                 stoppedBy =
                     when {
                         read == null -> "time_limit"
