@@ -134,8 +134,10 @@ class ConnectWifiHandler(
     }
 
     // Android hides network names without ACCESS_FINE_LOCATION, and with location off
-    private fun canReadNetworkName(): Boolean =
-        deps.state.hasFineLocation() && deps.state.radioState(Radio.LOCATION) != false
+    private fun canReadNetworkName(): Boolean {
+        val locationOn = deps.state.radioState(Radio.LOCATION) != false
+        return locationOn && deps.state.hasFineLocation()
+    }
 
     // A deadline on the whole wait: each read itself may wait up to a second while Wi-Fi is not connected
     private suspend fun awaitNetwork(request: WifiConnectRequest): Boolean =
