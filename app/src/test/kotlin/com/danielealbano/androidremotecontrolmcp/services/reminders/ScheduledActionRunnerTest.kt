@@ -62,6 +62,11 @@ class ScheduledActionRunnerTest {
 
     private fun text(value: String) = CallToolResult(content = listOf(TextContent(text = value)))
 
+    private suspend fun resultText(id: Long): String {
+        val result = repository.get(id)?.result
+        return result?.text.orEmpty()
+    }
+
     private fun configWith(permissions: ToolPermissionsConfig): ServerConfig {
         val config = mockk<ServerConfig>()
         every { config.toolPermissionsConfig } returns permissions
@@ -112,7 +117,7 @@ class ScheduledActionRunnerTest {
 
             assertTrue(calls.isEmpty())
             assertEquals(ScheduledActionStatus.SKIPPED, repository.get(id)?.status)
-            assertTrue(repository.get(id)?.result?.text.orEmpty().contains("not running"))
+            assertTrue(resultText(id).contains("not running"))
         }
 
     @Test
@@ -130,7 +135,7 @@ class ScheduledActionRunnerTest {
                 runner.runDue(id)
 
                 assertEquals(ScheduledActionStatus.SKIPPED, repository.get(id)?.status)
-                assertTrue(repository.get(id)?.result?.text.orEmpty().contains("turned off"))
+                assertTrue(resultText(id).contains("turned off"))
             }
             assertTrue(calls.isEmpty())
         }

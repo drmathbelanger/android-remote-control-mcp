@@ -138,7 +138,8 @@ class ReminderToolsTest {
 
                 assertTrue(text.startsWith(McpToolUtils.UNTRUSTED_CONTENT_WARNING))
                 val listed = Json.parseToJsonElement(stripUntrustedWarning(text)).jsonObject["reminders"]!!.jsonArray
-                assertEquals("Pay rent", listed.single().jsonObject["title"]!!.jsonPrimitive.content)
+                val reminder = listed.single().jsonObject
+                assertEquals("Pay rent", reminder["title"]!!.jsonPrimitive.content)
             }
     }
 

@@ -191,7 +191,8 @@ class ScheduledActionToolsTest {
 
                 assertEquals(2, all.size)
                 assertEquals(1, done.size)
-                assertEquals("succeeded", done.single().jsonObject["status"]!!.jsonPrimitive.content)
+                val succeeded = done.single().jsonObject
+                assertEquals("succeeded", succeeded["status"]!!.jsonPrimitive.content)
             }
 
         @Test

@@ -52,7 +52,8 @@ class PostedNotificationToolsTest {
 
             val result = handler.execute(arguments)
 
-            assertEquals(4, Json.parseToJsonElement(textOf(result)).jsonObject["id"]!!.jsonPrimitive.int)
+            val answer = Json.parseToJsonElement(textOf(result)).jsonObject
+            assertEquals(4, answer["id"]!!.jsonPrimitive.int)
             val expected =
                 AgentNotification("Meeting", "In 5 minutes", NotificationImportance.HIGH, "https://example.com/agenda")
             verify { poster.post(expected, null) }
