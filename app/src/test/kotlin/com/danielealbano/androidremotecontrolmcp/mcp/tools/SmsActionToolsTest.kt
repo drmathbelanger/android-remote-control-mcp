@@ -38,12 +38,21 @@ class SmsActionToolsTest {
     private fun send(
         to: List<String> = listOf("+1 555 555 0100"),
         key: String = "k1",
+        attachment: String? = null,
         build: JsonObjectBuilder.() -> Unit = { put("text", "Hello") },
     ): JsonObject =
         buildJsonObject {
             putJsonArray("to") { to.forEach { add(it) } }
             put("idempotency_key", key)
             put("confirm", true)
+            attachment?.let { path ->
+                putJsonArray("attachments") {
+                    addJsonObject {
+                        put("location_id", "loc")
+                        put("path", path)
+                    }
+                }
+            }
             build()
         }
 
@@ -167,21 +176,12 @@ class SmsActionToolsTest {
                 FileBytesResult(byteArrayOf(1, 2), "image/jpeg", "a.jpg", 2)
             coEvery { tools.files.readFileBytes("loc", "a.pdf", any()) } returns
                 FileBytesResult(byteArrayOf(1), "application/pdf", "a.pdf", 1)
-            val attachment: (String) -> JsonObjectBuilder.() -> Unit = { path ->
-                {
-                    putJsonArray("attachments") {
-                        addJsonObject {
-                            put("location_id", "loc")
-                            put("path", path)
-                        }
-                    }
-                }
-            }
-            tools.call(SmsToolNames.SEND_MMS, send(build = attachment("a.jpg")))
+            tools.call(SmsToolNames.SEND_MMS, send(attachment = "a.jpg") { })
             assertEquals(listOf("+15555550100"), request.captured.recipients)
-            assertEquals("image/jpeg", request.captured.attachments.single().contentType)
+            val sent = request.captured.attachments.single()
+            assertEquals("image/jpeg", sent.contentType)
             assertNull(request.captured.text)
-            val pdf = tools.failure(SmsToolNames.SEND_MMS, send(key = "k2", build = attachment("a.pdf")))
+            val pdf = tools.failure(SmsToolNames.SEND_MMS, send(key = "k2", attachment = "a.pdf") { })
             assertEquals("attachments[0]: expected an image, video, audio or vCard file", pdf?.message)
             val empty = tools.failure(SmsToolNames.SEND_MMS, send(key = "k3") { })
             assertEquals("text: required without attachments", empty?.message)

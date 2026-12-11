@@ -52,7 +52,9 @@ class SmsToolPrivacyTest {
     private val search = smsReadTools(context).single { it.name == SmsToolNames.SEARCH_SMS }
 
     private fun page(body: String?) =
-        Result.success(SmsPage(listOf(SmsMessage(1, 2, 1, NUMBER, 0, null, true, null, null, body)), 0, false))
+        Result.success(
+            SmsPage(listOf(SmsMessage(1, 2, 1, NUMBER, 0, null, true, null, null, body)), 0, false),
+        )
 
     private suspend fun messageOf() =
         jsonOf(search.execute(buildJsonObject { }))
