@@ -16,6 +16,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDeviceSettingsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDisplayTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFilesMediaTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerKeysAutomationTools
@@ -221,4 +222,5 @@ fun registerDeviceFamilyTools(
     registerDeviceSettingsTools(registrar, families.deviceSettings, toolNamePrefix, perms)
     registerAppAdminTools(registrar, families.appAdmin, toolNamePrefix, perms)
     registerSmsTools(registrar, families.sms, privacy, toolNamePrefix, perms)
+    registerFilesMediaTools(registrar, families.filesMedia, toolNamePrefix, perms)
 }

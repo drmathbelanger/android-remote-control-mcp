@@ -117,6 +117,8 @@
     <string name="mcp_tools_category_automation">Automation</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (reading and changing the phone's own settings, flashlight, wallpaper and ringtones) -->
     <string name="mcp_tools_category_device_settings">Device Settings</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (files anywhere in the phone's shared storage by path, the gallery, printing and casting) -->
+    <string name="mcp_tools_category_storage_media">Storage &amp; Media</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -435,6 +437,44 @@
     <string name="mcp_tool_get_default_ringtone">Get Default Ringtone</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; changes the default ringtone, notification sound or alarm sound -->
     <string name="mcp_tool_set_default_ringtone">Set Default Ringtone</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; tells whether this app may read and write every file of the shared storage -->
+    <string name="mcp_tool_get_all_files_access_status">Get All Files Access Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists a folder of the shared storage by its path -->
+    <string name="mcp_tool_list_path">List Folder by Path</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the size and dates of a file or folder by its path -->
+    <string name="mcp_tool_stat_path">Get Path Details</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads a file of the shared storage by its path -->
+    <string name="mcp_tool_read_path">Read File by Path</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; writes a file of the shared storage by its path -->
+    <string name="mcp_tool_write_path">Write File by Path</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; adds text at the end of a file by its path -->
+    <string name="mcp_tool_append_path">Append to File by Path</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; copies a file or folder by its path -->
+    <string name="mcp_tool_copy_path">Copy File or Folder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; moves or renames a file or folder by its path -->
+    <string name="mcp_tool_move_path">Move or Rename File or Folder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; deletes a file or folder by its path -->
+    <string name="mcp_tool_delete_path">Delete File or Folder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; creates a folder by its path -->
+    <string name="mcp_tool_make_directory">Create Folder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; searches files and folders by name -->
+    <string name="mcp_tool_search_paths">Search Files by Name</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; searches the photos, videos and audio by date, place, name or album -->
+    <string name="mcp_tool_search_media">Search Gallery</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the details of a photo or video, such as where and when it was taken -->
+    <string name="mcp_tool_get_media_details">Get Media Details</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the gallery albums -->
+    <string name="mcp_tool_list_media_albums">List Gallery Albums</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; deletes photos or videos from the gallery -->
+    <string name="mcp_tool_delete_media">Delete Photos and Videos</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens Android's print screen for a file -->
+    <string name="mcp_tool_print_file">Print File</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists where sound and video can play, such as speakers and TVs -->
+    <string name="mcp_tool_list_media_routes">List Media Outputs</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sends sound and video to another output -->
+    <string name="mcp_tool_select_media_route">Select Media Output</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens Android's screen for casting to a TV -->
+    <string name="mcp_tool_open_cast_settings">Open Cast Screen</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->

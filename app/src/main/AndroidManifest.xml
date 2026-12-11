@@ -81,6 +81,14 @@
     <!-- Tasker: run a task (android_run_tasker_task) and read the task list (android_list_tasker_tasks) -->
     <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
 
+    <!-- Storage & media tools: all files access, for the path tools and delete_media; granted once (appops), never
+         by a dialog -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <!-- Storage & media tools: where photos and videos were taken -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
     <!-- WiFi (Event Channel) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
@@ -295,6 +303,16 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Storage & media: holds a print job while Android's print screen shows it (print_file); configChanges keeps
+             a rotation from destroying the activity, which would cancel the job -->
+        <activity
+            android:name=".services.printing.PrintTrampolineActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
 
         <!-- SMS & MMS: serves an outgoing MMS PDU to the phone process, through a URI grant only -->
         <provider
