@@ -1,5 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
+import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
+import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.device.LogTail
 import com.danielealbano.androidremotecontrolmcp.services.device.LogcatReader
@@ -38,6 +42,7 @@ private const val PACKAGE = "com.danielealbano.androidremotecontrolmcp"
 class DiagnosticsToolsTest {
     private val logcat = mockk<LogcatReader>()
     private val elevated = mockk<ElevatedCommandRunner>()
+    private val settings = mockk<SettingsRepository>()
     private val command = slot<String>()
 
     private fun parse(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
@@ -45,12 +50,17 @@ class DiagnosticsToolsTest {
     @Nested
     @DisplayName("read_logcat")
     inner class LogcatTests {
-        private val handler = ReadLogcatHandler(logcat, elevated)
+        private val handler = ReadLogcatHandler(logcat, elevated, settings)
         private val dumpArgs = slot<List<String>>()
 
-        private fun withReadLogs(granted: Boolean) {
+        private fun withReadLogs(
+            granted: Boolean,
+            outputPerCallKib: Int? = null,
+        ) {
             every { logcat.hasReadLogs() } returns granted
             every { logcat.packageName } returns PACKAGE
+            val limits = outputPerCallKib?.let { mapOf(ShellLimit.OUTPUT_PER_CALL_KIB to it) }.orEmpty()
+            coEvery { settings.getServerConfig() } returns ServerConfig(shellConfig = ShellConfig(limits = limits))
         }
 
         @Test
@@ -91,13 +101,26 @@ class DiagnosticsToolsTest {
                     )
 
                 assertEquals(
-                    "logcat '-b' 'system' '-v' 'threadtime' '-t' '50' '--uid=10123' 'ActivityManager:E' '*:S' " +
-                        "| tail -c ${MAX_LOG_BYTES + 1}",
+                    "set -o pipefail; logcat '-b' 'system' '-v' 'threadtime' '-t' '50' '--uid=10123' " +
+                        "'ActivityManager:E' '*:S' | tail -c ${MAX_LOG_BYTES + 1}",
                     command.captured,
                 )
                 assertEquals("elevated", json["source"]?.jsonPrimitive?.content)
+                assertEquals(0, json["exit_code"]?.jsonPrimitive?.int)
                 assertEquals("all", json["scope"]?.jsonPrimitive?.content)
                 assertEquals(2, json["line_count"]?.jsonPrimitive?.int)
+            }
+
+        @Test
+        fun `a small Shell output per call keeps the newest lines within it`() =
+            runTest {
+                withReadLogs(false, outputPerCallKib = 16)
+                coEvery { elevated.run(capture(command), any()) } returns ElevatedCommandResult(0, "only line\n", false)
+
+                val json = untrustedJson(handler.execute(null))
+
+                assertTrue(command.captured.endsWith("| tail -c ${16 * 1024}"))
+                assertEquals(1, json["line_count"]?.jsonPrimitive?.int)
             }
 
         @Test
@@ -235,7 +258,7 @@ class DiagnosticsToolsTest {
 
                 val json = untrustedJson(handler.execute(parse("""{"service":"activity","offset":100}""")))
 
-                assertEquals("dumpsys 'activity' | tail -c +101", command.captured)
+                assertEquals("dumpsys 'activity' | tail -c '+101'", command.captured)
                 assertEquals(120, json["next_offset"]?.jsonPrimitive?.int)
             }
 

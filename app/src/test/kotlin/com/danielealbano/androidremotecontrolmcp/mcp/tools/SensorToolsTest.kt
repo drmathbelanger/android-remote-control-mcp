@@ -65,7 +65,8 @@ class SensorToolsTest {
             val json = untrustedJson(ListSensorsHandler(sensors).execute())
 
             assertEquals(2, json["count"]?.jsonPrimitive?.int)
-            assertEquals(Sensor.TYPE_LIGHT, json["sensors"]!!.jsonArray[1].jsonObject["type"]?.jsonPrimitive?.int)
+            val second = json["sensors"]!!.jsonArray[1].jsonObject
+            assertEquals(Sensor.TYPE_LIGHT, second["type"]?.jsonPrimitive?.int)
         }
     }
 
@@ -122,6 +123,8 @@ class SensorToolsTest {
                 """{}""",
                 """{"type":"1"}""",
                 """{"type":1.5}""",
+                """{"type":0}""",
+                """{"type":-1}""",
                 """{"type":1,"samples":0}""",
                 """{"type":1,"samples":201}""",
                 """{"type":1,"duration_ms":0}""",
