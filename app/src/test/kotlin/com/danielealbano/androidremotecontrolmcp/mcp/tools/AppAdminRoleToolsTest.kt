@@ -31,6 +31,8 @@ class AppAdminRoleToolsTest {
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(stripUntrustedWarning(text)).jsonObject
 
+    private fun holders(json: JsonObject): List<String> = json["holders"]!!.jsonArray.map { it.jsonPrimitive.content }
+
     @Test
     fun `get_default_apps without role reads the public roles without elevation`() =
         runTest {
@@ -48,7 +50,7 @@ class AppAdminRoleToolsTest {
             val json = json(text(GetDefaultAppsHandler(fixture.deps).execute(args("role" to "android.app.role.HOME"))))
 
             assertEquals("android.app.role.HOME", json["role"]!!.jsonPrimitive.content)
-            assertEquals("com.home", json["holders"]!!.jsonArray.single().jsonPrimitive.content)
+            assertEquals(listOf("com.home"), holders(json))
             coVerify(exactly = 0) { fixture.elevated.run(any(), any()) }
         }
 
@@ -59,7 +61,7 @@ class AppAdminRoleToolsTest {
 
             val json = json(text(GetDefaultAppsHandler(fixture.deps).execute(args("role" to "assistant"))))
 
-            assertEquals("com.assistant", json["holders"]!!.jsonArray.single().jsonPrimitive.content)
+            assertEquals(listOf("com.assistant"), holders(json))
             coVerify { fixture.elevated.run("cmd role get-role-holders --user 0 'android.app.role.ASSISTANT'", any()) }
         }
 

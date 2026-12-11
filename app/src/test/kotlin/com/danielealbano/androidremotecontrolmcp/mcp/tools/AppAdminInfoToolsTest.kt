@@ -122,7 +122,8 @@ class AppAdminInfoToolsTest {
             val one = json(text(handler.execute(args("package_id" to PACKAGE))))["apps"]!!.jsonArray
 
             assertEquals(1, limited.size)
-            assertEquals(PACKAGE, one.single().jsonObject["package_id"]!!.jsonPrimitive.content)
+            val only = one.single().jsonObject
+            assertEquals(PACKAGE, only["package_id"]!!.jsonPrimitive.content)
         }
 
     @Test
