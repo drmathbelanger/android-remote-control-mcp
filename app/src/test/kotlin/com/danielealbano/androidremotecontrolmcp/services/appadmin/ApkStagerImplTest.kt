@@ -56,14 +56,14 @@ class ApkStagerImplTest {
         )
 
     private fun respond(
-        code: Int,
+        status: Int,
         bytes: ByteArray,
-        contentLength: Long = bytes.size.toLong(),
+        declaredLength: Long = bytes.size.toLong(),
     ) {
         val response =
             object : DownloadResponse {
-                override val code = code
-                override val contentLength = contentLength
+                override val code = status
+                override val contentLength = declaredLength
                 override val body: InputStream = ByteArrayInputStream(bytes)
 
                 override fun close() = Unit
@@ -75,7 +75,12 @@ class ApkStagerImplTest {
 
     private fun parsesAsApk() {
         val info = PackageInfo().apply { packageName = "com.example.app" }
-        every { packageManager.getPackageArchiveInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } returns info
+        archiveInfoReturns(info)
+    }
+
+    private fun archiveInfoReturns(info: PackageInfo?) {
+        every { packageManager.getPackageArchiveInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) }
+            .returns(info)
     }
 
     private fun stagedFiles(): List<File> = scratch.listFiles().orEmpty().filter { it.name.endsWith(".apk") }
@@ -108,7 +113,7 @@ class ApkStagerImplTest {
     @Test
     fun `stageFromUrl stops at the file size limit and leaves no file`() =
         runTest {
-            respond(200, ByteArray(1024 * 1024 + 1), contentLength = -1)
+            respond(200, ByteArray(1024 * 1024 + 1), declaredLength = -1)
 
             val error = assertThrows<McpToolException.ActionFailed> { stager.stageFromUrl("https://x.test/a.apk") }
 
@@ -119,7 +124,7 @@ class ApkStagerImplTest {
     @Test
     fun `stageFromUrl refuses a declared length over the limit`() =
         runTest {
-            respond(200, ByteArray(1), contentLength = 2L * 1024 * 1024)
+            respond(200, ByteArray(1), declaredLength = 2L * 1024 * 1024)
 
             assertThrows<McpToolException.ActionFailed> { stager.stageFromUrl("https://x.test/a.apk") }
         }
@@ -139,8 +144,7 @@ class ApkStagerImplTest {
     fun `stageFromUrl refuses a file Android cannot parse and leaves no file`() =
         runTest {
             respond(200, ByteArray(10))
-            every { packageManager.getPackageArchiveInfo(any<String>(), any<PackageManager.PackageInfoFlags>()) } returns
-                null
+            archiveInfoReturns(null)
 
             assertThrows<McpToolException.ActionFailed> { stager.stageFromUrl("https://x.test/a.apk") }
             assertTrue(stagedFiles().isEmpty())

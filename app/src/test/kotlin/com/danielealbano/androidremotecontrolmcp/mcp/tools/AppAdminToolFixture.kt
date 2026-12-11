@@ -52,15 +52,15 @@ internal class AppAdminToolFixture {
         /** A JSON object of strings, numbers and booleans. */
         fun args(vararg pairs: Pair<String, Any>): JsonObject =
             JsonObject(
-                pairs.associate { (key, value) ->
-                    key to
-                        when (value) {
-                            is Boolean -> JsonPrimitive(value)
-                            is Number -> JsonPrimitive(value)
-                            else -> JsonPrimitive(value.toString())
-                        }
-                },
+                pairs.associate { (key, value) -> key to jsonValue(value) },
             )
+
+        private fun jsonValue(value: Any): JsonPrimitive =
+            when (value) {
+                is Boolean -> JsonPrimitive(value)
+                is Number -> JsonPrimitive(value)
+                else -> JsonPrimitive(value.toString())
+            }
 
         /** The text of the first content block. */
         fun text(result: CallToolResult): String = (result.content[0] as TextContent).text
