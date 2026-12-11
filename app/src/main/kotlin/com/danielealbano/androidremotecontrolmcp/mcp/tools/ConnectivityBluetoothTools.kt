@@ -56,7 +56,7 @@ class ListBluetoothDevicesHandler(
  * `disable`, `enableBle`, `disableBle` and `wait-for-state` (AOSP 13 to 17). So when the device is not already in the
  * asked state, the tool returns an error naming the ways that exist, and changes nothing.
  */
-abstract class BluetoothConnectionHandler internal constructor(
+open class BluetoothConnectionHandler internal constructor(
     toolName: String,
     private val deps: ConnectivityToolDeps,
     private val toolNamePrefix: String,

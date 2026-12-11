@@ -77,7 +77,11 @@ class WifiScannerImpl
         }
 
         // WifiSsid.toString() quotes a UTF-8 name and leaves a non-UTF-8 one in hex; a hidden network has none
-        private fun ssidOf(result: ScanResult): String = result.wifiSsid?.toString()?.removeSurrounding("\"") ?: ""
+        private fun ssidOf(result: ScanResult): String =
+            result.wifiSsid
+                ?.toString()
+                ?.removeSurrounding("\"")
+                .orEmpty()
 
         private fun entryOf(
             result: ScanResult,

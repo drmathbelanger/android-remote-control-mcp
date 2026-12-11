@@ -62,7 +62,7 @@ private fun enableWord(on: Boolean): String = if (on) "enable" else "disable"
  * Switches a radio: does nothing when it is already in the asked state, else runs its elevated command, checks the
  * exit code and the output, then reads the radio back until it changed.
  */
-abstract class RadioToggleHandler internal constructor(
+open class RadioToggleHandler internal constructor(
     toolName: String,
     private val deps: ConnectivityToolDeps,
     private val switch: RadioSwitch,
