@@ -94,7 +94,7 @@ internal object LogcatParams {
         }
 
     private fun elevated(arguments: JsonObject?): Boolean? =
-        if (arguments?.containsKey("elevated") == true) McpToolUtils.optionalBoolean(arguments, "elevated", false) else null
+        arguments?.takeIf { it.containsKey("elevated") }?.let { McpToolUtils.optionalBoolean(it, "elevated", false) }
 
     private fun optional(
         arguments: JsonObject?,

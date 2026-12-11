@@ -8,12 +8,13 @@ import kotlinx.serialization.json.JsonObject
 /** The elevated command of `get_thermal_status` with `include_zones`. */
 internal const val THERMAL_ZONES_COMMAND = "dumpsys thermalservice"
 
+private fun untrusted(json: JsonObject): CallToolResult = McpToolUtils.untrustedTextResult(json.toString())
+
 /** `get_device_info`: hardware, Android build, clocks, languages, time zone and screen. */
 class GetDeviceInfoHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult =
-        McpToolUtils.untrustedTextResult(DeviceStatusJson.deviceInfo(status.deviceInfo()).toString())
+    fun execute(): CallToolResult = untrusted(DeviceStatusJson.deviceInfo(status.deviceInfo()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -39,8 +40,7 @@ class GetDeviceInfoHandler(
 class GetBatteryStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult =
-        McpToolUtils.untrustedTextResult(DeviceStatusJson.battery(status.battery()).toString())
+    fun execute(): CallToolResult = untrusted(DeviceStatusJson.battery(status.battery()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -67,8 +67,7 @@ class GetBatteryStatusHandler(
 class GetStorageStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult =
-        McpToolUtils.untrustedTextResult(DeviceStatusJson.storage(status.storage()).toString())
+    fun execute(): CallToolResult = untrusted(DeviceStatusJson.storage(status.storage()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -94,8 +93,7 @@ class GetStorageStatusHandler(
 class GetMemoryStatusHandler(
     private val status: DeviceStatusProvider,
 ) {
-    fun execute(): CallToolResult =
-        McpToolUtils.untrustedTextResult(DeviceStatusJson.memory(status.memory()).toString())
+    fun execute(): CallToolResult = untrusted(DeviceStatusJson.memory(status.memory()))
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -130,7 +128,7 @@ class GetThermalStatusHandler(
             } else {
                 null
             }
-        return McpToolUtils.untrustedTextResult(DeviceStatusJson.thermal(thermal, zones).toString())
+        return untrusted(DeviceStatusJson.thermal(thermal, zones))
     }
 
     fun register(
