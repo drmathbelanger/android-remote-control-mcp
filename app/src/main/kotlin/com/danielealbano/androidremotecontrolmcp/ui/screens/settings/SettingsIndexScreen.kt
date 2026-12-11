@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
@@ -105,6 +106,12 @@ private val SETTINGS_INDEX_ENTRIES =
             titleRes = R.string.settings_shell_title,
             subtitleRes = R.string.settings_shell_subtitle,
             route = SettingsRoute.Shell.route,
+        ),
+        SettingsIndexEntry(
+            icon = Icons.Default.LockOpen,
+            titleRes = R.string.settings_unlock_pin_title,
+            subtitleRes = R.string.settings_unlock_pin_subtitle,
+            route = SettingsRoute.UnlockPin.route,
         ),
         SettingsIndexEntry(
             icon = Icons.Default.AdminPanelSettings,

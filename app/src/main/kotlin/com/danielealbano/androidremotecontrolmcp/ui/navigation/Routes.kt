@@ -31,6 +31,8 @@ sealed class SettingsRoute(
 
     data object Shell : SettingsRoute("settings/shell")
 
+    data object UnlockPin : SettingsRoute("settings/unlock_pin")
+
     data object Permissions : SettingsRoute("settings/permissions")
 
     data object Storage : SettingsRoute("settings/storage")
