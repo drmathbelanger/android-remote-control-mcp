@@ -83,6 +83,17 @@ class ConnectivityToolsTest {
                 val reason = json["wifi"]!!.jsonObject["ssid_hidden_reason"]!!.jsonPrimitive.content
                 assertTrue(reason.contains("ACCESS_FINE_LOCATION"))
             }
+
+        @Test
+        fun `says the SSID is hidden because location is off`() =
+            runTest {
+                val radios = Radio.entries.associateWith { it != Radio.LOCATION }
+                coEvery { fixture.state.snapshot() } returns snapshot(null).copy(radios = radios)
+
+                val json = fixture.untrustedJsonOf(GetNetworkStateHandler(fixture.deps).execute(null))
+
+                assertEquals("location is off", json["wifi"]!!.jsonObject["ssid_hidden_reason"]!!.jsonPrimitive.content)
+            }
     }
 
     @Nested
@@ -93,7 +104,7 @@ class ConnectivityToolsTest {
         @Test
         fun `measures within the given limits and returns the rate`() =
             runTest {
-                coEvery { fixture.state.snapshot() } returns snapshot("Home Net")
+                every { fixture.state.activeNetwork() } returns active
                 coEvery { fixture.speedTester.measure(SPEED_URL, SpeedTestLimits(2 * 1_048_576L, 5_000L)) } returns
                     SpeedTestResult(200, 2_500_000, 80, 2_000, "size_limit")
                 val arguments =

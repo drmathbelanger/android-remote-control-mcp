@@ -75,6 +75,15 @@ class ConnectivityHotspotToolTest {
         }
 
     @Test
+    fun `fails when a hotspot was already on, though the callback printed the success line`() =
+        runTest {
+            coEvery { fixture.elevated.run(any(), any()) } returns
+                fixture.result(STARTED_OUTPUT + "Soft AP failed to start. Please check config parameters\n")
+
+            assertThrows<McpToolException.ActionFailed> { handler.execute(start()) }
+        }
+
+    @Test
     fun `turns the refusal of Android 15 and later into PermissionDenied naming root`() =
         runTest {
             coEvery { fixture.elevated.run(any(), any()) } returns
@@ -112,9 +121,16 @@ class ConnectivityHotspotToolTest {
                 start(password = "short"),
                 start(security = "wep"),
                 start(band = "60"),
+                start(security = "open"),
+                buildJsonObject {
+                    put("enabled", true)
+                    put("ssid", "Pixel Hotspot")
+                    put("password", 12345678)
+                },
                 buildJsonObject { put("enabled", true) },
             ).forEach { arguments ->
-                assertThrows<McpToolException.InvalidParams> { handler.execute(arguments) }
+                val e = assertThrows<McpToolException.InvalidParams> { handler.execute(arguments) }
+                assertFalse(e.message!!.contains("12345678"), "the password must not be repeated: ${e.message}")
             }
             coVerify(exactly = 0) { fixture.elevated.run(any(), any()) }
         }

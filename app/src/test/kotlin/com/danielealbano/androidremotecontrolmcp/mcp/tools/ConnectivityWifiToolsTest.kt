@@ -29,7 +29,8 @@ private const val LIST_OUTPUT =
     "Network Id      SSID                         Security type\n" +
         "0            Home Net                         wpa2-psk\n" +
         "4                                             open\n" +
-        "7            Cafe \"Corner\"                   owe/open^\n"
+        "7            Cafe \"Corner\"                   owe/open^\n" +
+        "9            Office Wi-Fi                     wpa3 enterprise/wpa2-enterprise\n"
 
 @DisplayName("Connectivity Wi-Fi tools")
 class ConnectivityWifiToolsTest {
@@ -49,9 +50,17 @@ class ConnectivityWifiToolsTest {
                     SavedWifiNetwork(0, "Home Net", "wpa2-psk"),
                     SavedWifiNetwork(4, "", "open"),
                     SavedWifiNetwork(7, "Cafe \"Corner\"", "owe/open^"),
+                    SavedWifiNetwork(9, "Office Wi-Fi", "wpa3 enterprise/wpa2-enterprise"),
                 ),
                 networks,
             )
+        }
+
+        @Test
+        fun `takes the last word as the security when it is a name this code does not know`() {
+            val networks = SavedWifiNetworks.parse("3            Lab                              wpa4-future\n")
+
+            assertEquals(listOf(SavedWifiNetwork(3, "Lab", "wpa4-future")), networks)
         }
 
         @Test
@@ -241,11 +250,14 @@ class ConnectivityWifiToolsTest {
                         request(extra = mapOf("wait_seconds" to 31)),
                         request(ssid = ""),
                         request(ssid = "a".repeat(33)),
+                        request(password = null, extra = mapOf("password" to 12345678)),
                     )
 
                 invalid.forEach { arguments ->
                     val e = assertThrows<McpToolException.InvalidParams> { handler.execute(arguments) }
-                    assertFalse(e.message!!.contains("accent"), "the password must not be repeated: ${e.message}")
+                    val message = e.message!!
+                    val repeated = message.contains("accent") || message.contains("12345678")
+                    assertFalse(repeated, "the password must not be repeated: $message")
                 }
                 coVerify(exactly = 0) { fixture.elevated.run(any(), any()) }
             }
@@ -273,6 +285,17 @@ class ConnectivityWifiToolsTest {
             runTest {
                 acceptCommand()
                 every { fixture.state.hasFineLocation() } returns false
+
+                val text = fixture.textOf(handler.execute(request()))
+
+                assertTrue(text.contains("not confirmed"), text)
+            }
+
+        @Test
+        fun `does not confirm the network with location off`() =
+            runTest {
+                acceptCommand()
+                every { fixture.state.radioState(Radio.LOCATION) } returns false
 
                 val text = fixture.textOf(handler.execute(request()))
 

@@ -34,6 +34,7 @@ internal class ConnectivityToolFixture {
         every { state.packageName } returns PACKAGE
         every { state.isSupported(any()) } returns true
         every { state.hasFineLocation() } returns true
+        every { state.radioState(any()) } returns null
         every { secrets.write(any()) } returns secretFile
         every { secrets.delete(any()) } just runs
     }

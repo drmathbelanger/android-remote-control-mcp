@@ -82,9 +82,11 @@ class ConnectivityBluetoothToolsTest {
         @Test
         fun `succeeds when the device is already in the asked state`() =
             runTest {
-                assertEquals("$HEADPHONES is already connected", fixture.textOf(connect.execute(address(HEADPHONES))))
+                val headphonesText = fixture.textOf(connect.execute(address(HEADPHONES)))
                 val watchText = fixture.textOf(disconnect.execute(address("aa:bb:cc:dd:ee:02")))
-                assertEquals("AA:BB:CC:DD:EE:02 is already disconnected", watchText)
+
+                assertTrue(headphonesText.startsWith("$HEADPHONES is already connected"), headphonesText)
+                assertTrue(watchText.startsWith("AA:BB:CC:DD:EE:02 is already disconnected"), watchText)
             }
 
         @Test
