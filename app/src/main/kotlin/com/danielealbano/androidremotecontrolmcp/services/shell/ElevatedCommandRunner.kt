@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.shell
 
+import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ShellLimit
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
@@ -8,6 +9,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolParams
 import javax.inject.Inject
 import kotlin.time.TimeSource
 
+private const val TAG = "MCP:ElevatedCommandRunner"
 private const val MILLIS_PER_SECOND = 1000L
 private const val KILL_SETTLE_MS = 2_000L
 private const val ROOT_WORKDIR = "/"
@@ -101,8 +103,16 @@ class ElevatedCommandRunnerImpl internal constructor(
         if (snapshot.state == ShellProcessState.EXITED && exitCode != null) {
             return ElevatedCommandResult(exitCode, page.chunk.text, page.chunk.nextOffset < page.chunk.totalBytes)
         }
-        if (snapshot.state == ShellProcessState.RUNNING) processManager.killAndAwait(snapshot.id, KILL_SETTLE_MS)
+        if (snapshot.state == ShellProcessState.RUNNING) stop(snapshot.id)
         throw notEnded(snapshot, budgetMs)
+    }
+
+    private suspend fun stop(id: Int) {
+        try {
+            processManager.killAndAwait(id, KILL_SETTLE_MS)
+        } catch (e: McpToolException.InvalidParams) {
+            Log.d(TAG, "Process $id ended and left the process table before it could be stopped", e)
+        }
     }
 
     private fun notEnded(
@@ -119,7 +129,7 @@ class ElevatedCommandRunnerImpl internal constructor(
 
             else -> {
                 McpToolException.ActionFailed(
-                    "The elevated command ended without an exit code (${snapshot.state.wireName}): " +
+                    "The elevated command did not finish normally (${snapshot.state.wireName}): " +
                         (snapshot.failure ?: "no reason given"),
                 )
             }
