@@ -13,6 +13,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import javax.inject.Inject
 
 /** The answer of the default ringtone tools: the [type], the [sound] (null for silent). */
 private fun defaultSoundResult(
