@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -19,16 +21,25 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.security.GeneralSecurityException
+import javax.crypto.AEADBadTagException
 
-/** A reversible cipher for the tests: XOR with a fixed byte, prefixed by a marker byte. */
+/**
+ * A reversible cipher for the tests: XOR with a fixed byte, after a marker byte and a counter byte (so that storing the
+ * same PIN twice gives two different values, like the random IV of AES-GCM).
+ */
 private class XorCipher : UnlockPinCipher {
-    var broken = false
+    var failure: GeneralSecurityException? = null
+    private var counter: Byte = 0
 
-    override fun encrypt(plain: ByteArray): ByteArray = byteArrayOf(MARK) + plain.map { (it.toInt() xor KEY).toByte() }
+    override fun encrypt(plain: ByteArray): ByteArray {
+        val header = byteArrayOf(MARK, counter++)
+        return header + plain.map { (it.toInt() xor KEY).toByte() }
+    }
 
     override fun decrypt(sealed: ByteArray): ByteArray {
-        if (broken || sealed.firstOrNull() != MARK) throw GeneralSecurityException("cannot decrypt")
-        return sealed.drop(1).map { (it.toInt() xor KEY).toByte() }.toByteArray()
+        failure?.let { throw it }
+        val body = sealed.drop(2)
+        return body.map { (it.toInt() xor KEY).toByte() }.toByteArray()
     }
 
     private companion object {
@@ -98,10 +109,33 @@ class UnlockPinStoreImplTest {
     fun `removes a PIN that can no longer be decrypted`() =
         testScope.runTest {
             store.setPin("1234".toCharArray())
-            cipher.broken = true
+            cipher.failure = AEADBadTagException("key changed")
 
             assertNull(store.readPin())
             assertFalse(store.isConfigured())
+        }
+
+    @Test
+    fun `keeps a PIN that failed to decrypt only this time`() =
+        testScope.runTest {
+            store.setPin("1234".toCharArray())
+            cipher.failure = GeneralSecurityException("keystore busy")
+
+            assertNull(store.readPin())
+            assertTrue(store.isConfigured())
+        }
+
+    @Test
+    fun `gives a new revision each time a PIN is stored, even the same one`() =
+        testScope.runTest {
+            assertNull(store.revision())
+            store.setPin("1234".toCharArray())
+            val first = store.revision()
+
+            store.setPin("1234".toCharArray())
+
+            assertNotNull(first)
+            assertNotEquals(first, store.revision())
         }
 
     @Test

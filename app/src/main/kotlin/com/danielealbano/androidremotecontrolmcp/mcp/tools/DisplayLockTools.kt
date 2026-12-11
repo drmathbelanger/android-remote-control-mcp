@@ -171,13 +171,29 @@ class UnlockWithPinHandler(
             }
 
             PinUnlockOutcome.KEY_PRESS_FAILED -> {
-                "A PIN key could not be pressed; the PIN was typed only in part. Check the screen with " +
-                    "get_screen_state before trying again."
+                "A PIN key could not be pressed; the PIN was typed only in part. It will not be typed again until " +
+                    "the device is seen unlocked or the PIN is saved again. Check the screen with get_screen_state."
+            }
+
+            PinUnlockOutcome.SIM_PROMPT -> {
+                "The SIM PIN prompt is showing, not the device PIN pad; nothing was typed (the device PIN is never " +
+                    "typed into the SIM prompt)."
+            }
+
+            PinUnlockOutcome.BLOCKED_AFTER_FAILURE -> {
+                "An earlier attempt with this PIN did not unlock the device, so it is not typed again (Android " +
+                    "locks the device out after repeated failures). Unlock the device by hand once, or save the PIN " +
+                    "again in the app (Settings > Unlock PIN) or over adb, then retry."
+            }
+
+            PinUnlockOutcome.BUSY -> {
+                "Another unlock_with_pin call is typing the PIN right now; nothing was typed."
             }
 
             else -> {
                 "The whole PIN was typed but the device is still locked: the PIN configured in the app is " +
-                    "probably wrong. Not retried, as Android locks the device out after repeated failures."
+                    "probably wrong. It will not be typed again until the device is seen unlocked or the PIN is " +
+                    "saved again, as Android locks the device out after repeated failures."
             }
         }
 

@@ -5,6 +5,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,10 +30,13 @@ class PinUnlockerImplTest {
 
     @BeforeEach
     fun setUp() {
-        pin = "2580".toCharArray()
-        coEvery { pinStore.readPin() } answers { pin }
+        coEvery { pinStore.readPin() } answers {
+            pin = "2580".toCharArray()
+            pin
+        }
+        coEvery { pinStore.revision() } returns "r1"
         every { power.state() } returns locked
-        every { pad.readRoots() } returns listOf(pixelPad())
+        every { pad.findPad() } answers { PinPadFinder.find(listOf(pixelPad())) }
         coEvery { pad.press(any()) } answers {
             pressed += keyName(firstArg())
             true
@@ -61,13 +67,7 @@ class PinUnlockerImplTest {
     @Test
     fun `types the PIN key by key and reports the device unlocked by auto-confirm`() =
         runTest {
-            var digitsTyped = 0
-            coEvery { pad.press(any()) } answers {
-                pressed += keyName(firstArg())
-                digitsTyped++
-                true
-            }
-            every { power.state() } answers { if (digitsTyped >= 4) unlocked else locked }
+            every { power.state() } answers { if (pressed.size >= 4) unlocked else locked }
 
             assertEquals(PinUnlockOutcome.UNLOCKED, unlocker.unlock())
             assertEquals(listOf("key2", "key5", "key8", "key0"), pressed)
@@ -83,16 +83,49 @@ class PinUnlockerImplTest {
         }
 
     @Test
-    fun `reports a PIN that did not unlock, typed only once`() =
+    fun `reports a PIN that did not unlock, then refuses to type it again`() =
         runTest {
             assertEquals(PinUnlockOutcome.STILL_LOCKED, unlocker.unlock())
             assertEquals(listOf("key2", "key5", "key8", "key0", "key_enter"), pressed)
+
+            assertEquals(PinUnlockOutcome.BLOCKED_AFTER_FAILURE, unlocker.unlock())
+            assertEquals(5, pressed.size)
+        }
+
+    @Test
+    fun `types again once a PIN is stored again`() =
+        runTest {
+            unlocker.unlock()
+            coEvery { pinStore.revision() } returns "r2"
+
+            assertEquals(PinUnlockOutcome.STILL_LOCKED, unlocker.unlock())
+            assertEquals(10, pressed.size)
+        }
+
+    @Test
+    fun `types again once the device was seen unlocked`() =
+        runTest {
+            unlocker.unlock()
+            every { power.state() } returns unlocked
+            unlocker.unlock()
+            every { power.state() } returns locked
+
+            assertEquals(PinUnlockOutcome.STILL_LOCKED, unlocker.unlock())
+        }
+
+    @Test
+    fun `refuses to type the device PIN into the SIM prompt`() =
+        runTest {
+            every { pad.findPad() } answers { PinPadFinder.find(listOf(pixelPad()))!!.copy(simPrompt = true) }
+
+            assertEquals(PinUnlockOutcome.SIM_PROMPT, unlocker.unlock())
+            assertTrue(pressed.isEmpty())
         }
 
     @Test
     fun `swipes up then asks for the credential prompt when the pad does not show`() =
         runTest {
-            every { pad.readRoots() } returns emptyList()
+            every { pad.findPad() } returns null
             every { keyguard.requestDismiss() } returns "req"
 
             assertEquals(PinUnlockOutcome.PAD_NOT_FOUND, unlocker.unlock())
@@ -103,6 +136,21 @@ class PinUnlockerImplTest {
         }
 
     @Test
+    fun `reports the device unlocked when the swipe alone unlocks it`() =
+        runTest {
+            var swiped = false
+            every { pad.findPad() } returns null
+            coEvery { pad.swipeUp() } answers {
+                swiped = true
+                true
+            }
+            every { power.state() } answers { if (swiped) unlocked else locked }
+
+            assertEquals(PinUnlockOutcome.UNLOCKED, unlocker.unlock())
+            coVerify(exactly = 0) { keyguard.requestDismiss() }
+        }
+
+    @Test
     fun `uses the pad that shows after the swipe`() =
         runTest {
             var swiped = false
@@ -110,7 +158,7 @@ class PinUnlockerImplTest {
                 swiped = true
                 true
             }
-            every { pad.readRoots() } answers { if (swiped) listOf(pixelPad()) else emptyList() }
+            every { pad.findPad() } answers { if (swiped) PinPadFinder.find(listOf(pixelPad())) else null }
 
             unlocker.unlock()
 
@@ -119,11 +167,28 @@ class PinUnlockerImplTest {
         }
 
     @Test
-    fun `stops at a key that cannot be pressed`() =
+    fun `stops at a key that cannot be pressed, then refuses to type again`() =
         runTest {
             coEvery { pad.press(any()) } returns false
 
             assertEquals(PinUnlockOutcome.KEY_PRESS_FAILED, unlocker.unlock())
+            assertEquals(PinUnlockOutcome.BLOCKED_AFTER_FAILURE, unlocker.unlock())
+        }
+
+    @Test
+    fun `refuses a second unlock while one is typing`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            coEvery { pad.press(any()) } coAnswers {
+                gate.await()
+                true
+            }
+            val first = async { unlocker.unlock() }
+            runCurrent()
+
+            assertEquals(PinUnlockOutcome.BUSY, unlocker.unlock())
+            gate.complete(Unit)
+            first.await()
         }
 
     @Test

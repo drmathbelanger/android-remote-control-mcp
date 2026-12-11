@@ -1,9 +1,11 @@
 package com.danielealbano.androidremotecontrolmcp.services.display
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -66,6 +68,22 @@ class PinPadFinderTest {
     }
 
     @Test
+    fun `marks the pad of the SIM PIN prompt`() {
+        val simView = FakePadNode(viewId = "com.android.systemui:id/keyguard_sim_pin_view", kids = listOf(pixelPad()))
+
+        assertTrue(PinPadFinder.find(listOf(simView))!!.simPrompt)
+        assertFalse(PinPadFinder.find(listOf(pixelPad()))!!.simPrompt)
+    }
+
+    @Test
+    fun `does not take a System UI dialog button for the enter key`() {
+        val keys = ('0'..'9').map { FakePadNode(viewId = "com.android.systemui:id/key$it") }
+        val dialogOk = FakePadNode(viewId = "com.android.systemui:id/ok")
+
+        assertNull(PinPadFinder.find(listOf(FakePadNode(kids = keys + dialogOk)))!!.enter)
+    }
+
+    @Test
     fun `finds a pad without an enter key`() {
         val keys = ('0'..'9').map { FakePadNode(viewId = "com.android.systemui:id/key$it") }
 
@@ -77,6 +95,9 @@ class PinPadFinderTest {
         assertEquals('5', PinPadFinder.labelDigit("5"))
         assertEquals('2', PinPadFinder.labelDigit(" 2 ABC "))
         assertEquals('9', PinPadFinder.labelDigit("9,WXYZ"))
+        assertEquals('0', PinPadFinder.labelDigit("0 +"))
+        assertNull(PinPadFinder.labelDigit("9:41"))
+        assertNull(PinPadFinder.labelDigit("5G"))
         assertNull(PinPadFinder.labelDigit("12"))
         assertNull(PinPadFinder.labelDigit("2 minutes ago, new message"))
         assertNull(PinPadFinder.labelDigit("Enter"))

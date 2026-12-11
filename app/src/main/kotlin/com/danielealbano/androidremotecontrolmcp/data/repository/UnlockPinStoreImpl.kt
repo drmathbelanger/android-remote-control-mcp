@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.data.repository
 
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -11,7 +12,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 import javax.inject.Inject
 
 internal val UNLOCK_PIN_SEALED_KEY = stringPreferencesKey("unlock_pin_sealed")
@@ -47,6 +50,9 @@ class UnlockPinStoreImpl
             } catch (e: GeneralSecurityException) {
                 Log.e(TAG, "Encrypting the unlock PIN failed", e)
                 Result.failure(e)
+            } catch (e: ProviderException) {
+                Log.e(TAG, "The keystore refused to encrypt the unlock PIN", e)
+                Result.failure(e)
             } finally {
                 plain.fill(0)
             }
@@ -58,25 +64,42 @@ class UnlockPinStoreImpl
 
         override suspend fun readPin(): CharArray? {
             val sealed = dataStore.data.first()[UNLOCK_PIN_SEALED_KEY] ?: return null
-            val plain = decryptOrNull(sealed)
-            if (plain == null) clearPin()
-            return plain?.let { bytes ->
+            val decrypted = decrypt(sealed)
+            if (decrypted.lost) clearPin()
+            return decrypted.bytes?.let { bytes ->
                 val pin = CharArray(bytes.size) { bytes[it].toInt().toChar() }
                 bytes.fill(0)
                 pin
             }
         }
 
-        private fun decryptOrNull(sealed: String): ByteArray? =
+        override suspend fun revision(): String? {
+            val sealed = dataStore.data.first()[UNLOCK_PIN_SEALED_KEY]
+            return sealed?.hashCode()?.toString()
+        }
+
+        /** The decrypted bytes, or null; [Decrypted.lost] when the stored value can never be decrypted again. */
+        private fun decrypt(sealed: String): Decrypted =
             try {
-                cipher.decrypt(Base64.getDecoder().decode(sealed))
-            } catch (e: GeneralSecurityException) {
-                Log.w(TAG, "The stored unlock PIN can no longer be decrypted; removing it", e)
-                null
+                Decrypted(cipher.decrypt(Base64.getDecoder().decode(sealed)), lost = false)
+            } catch (e: AEADBadTagException) {
+                Log.w(TAG, "The stored unlock PIN no longer matches the keystore key; removing it", e)
+                Decrypted(null, lost = true)
+            } catch (e: KeyPermanentlyInvalidatedException) {
+                Log.w(TAG, "The keystore key of the unlock PIN was invalidated; removing the PIN", e)
+                Decrypted(null, lost = true)
             } catch (e: IllegalArgumentException) {
                 Log.w(TAG, "The stored unlock PIN is not valid Base64; removing it", e)
-                null
+                Decrypted(null, lost = true)
+            } catch (e: GeneralSecurityException) {
+                Log.w(TAG, "The unlock PIN could not be decrypted this time; keeping it", e)
+                Decrypted(null, lost = false)
             }
+
+        private class Decrypted(
+            val bytes: ByteArray?,
+            val lost: Boolean,
+        )
 
         private companion object {
             const val TAG = "MCP:UnlockPinStore"

@@ -1,6 +1,5 @@
 package com.danielealbano.androidremotecontrolmcp.services.display
 
-import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeLock
@@ -9,10 +8,13 @@ import javax.inject.Inject
 
 /** What [PinUnlockerImpl] reads and touches on the lock screen, through the accessibility service. */
 interface LockScreenPad {
-    /** The roots of every window on screen, read fresh. */
-    fun readRoots(): List<PadNode>
+    /** Reads every window on screen, fresh, and finds the lock screen PIN pad in it, or null. */
+    fun findPad(): PinPad?
 
-    /** Presses the key [node]: an accessibility click, or a tap at its centre when the click is refused. */
+    /**
+     * Presses the key [node] with an accessibility click. There is no tap fallback: a tap goes through the gesture
+     * code, which logs its coordinates, from which the PIN could be read back.
+     */
     suspend fun press(node: PadNode): Boolean
 
     /** Swipes up from the bottom of the screen, which brings up the credential prompt of most lock screens. */
@@ -32,35 +34,26 @@ internal class AccessibilityPadNode(
         (0 until info.childCount).mapNotNull { index -> info.getChild(index)?.let { AccessibilityPadNode(it) } }
 }
 
-/** [LockScreenPad] over the accessibility service. */
+/**
+ * [LockScreenPad] over the accessibility service. The whole read, the walk of the tree included, holds
+ * [AccessibilityTreeLock] like every other fresh read of the tree.
+ */
 class AccessibilityLockScreenPad
     @Inject
     constructor(
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
         private val actionExecutor: ActionExecutor,
     ) : LockScreenPad {
-        override fun readRoots(): List<PadNode> =
+        override fun findPad(): PinPad? =
             synchronized(AccessibilityTreeLock.monitor) {
                 accessibilityServiceProvider.clearFrameworkNodeCache()
                 val windowRoots = accessibilityServiceProvider.getAccessibilityWindows().mapNotNull { it.root }
                 val activeRoot = listOfNotNull(accessibilityServiceProvider.getRootNode())
-                (windowRoots + activeRoot).map { AccessibilityPadNode(it) }
+                PinPadFinder.find((windowRoots + activeRoot).map { AccessibilityPadNode(it) })
             }
 
-        override suspend fun press(node: PadNode): Boolean {
-            val info = (node as? AccessibilityPadNode)?.info
-            return when {
-                info == null -> false
-                info.performAction(AccessibilityNodeInfo.ACTION_CLICK) -> true
-                else -> tapCentre(info)
-            }
-        }
-
-        private suspend fun tapCentre(info: AccessibilityNodeInfo): Boolean {
-            val bounds = Rect()
-            info.getBoundsInScreen(bounds)
-            return !bounds.isEmpty && actionExecutor.tap(bounds.exactCenterX(), bounds.exactCenterY()).isSuccess
-        }
+        override suspend fun press(node: PadNode): Boolean =
+            (node as? AccessibilityPadNode)?.info?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
         override suspend fun swipeUp(): Boolean {
             val screen = accessibilityServiceProvider.getScreenInfo()

@@ -59,6 +59,7 @@ abstract class DisplayModule {
     abstract fun bindLockScreenPad(impl: AccessibilityLockScreenPad): LockScreenPad
 
     @Binds
+    @Singleton
     abstract fun bindPinUnlocker(impl: PinUnlockerImpl): PinUnlocker
 
     @Binds

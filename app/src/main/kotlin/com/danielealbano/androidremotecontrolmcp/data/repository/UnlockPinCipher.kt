@@ -39,10 +39,11 @@ class KeystoreUnlockPinCipher
             return cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES)
         }
 
-        private fun key(): SecretKey {
-            val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-            return (keyStore.getKey(KEY_ALIAS, null) as? SecretKey) ?: generateKey()
-        }
+        private fun key(): SecretKey =
+            synchronized(KEY_LOCK) {
+                val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+                (keyStore.getKey(KEY_ALIAS, null) as? SecretKey) ?: generateKey()
+            }
 
         private fun generateKey(): SecretKey {
             val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
@@ -58,6 +59,8 @@ class KeystoreUnlockPinCipher
         }
 
         private companion object {
+            /** Two first uses at once must not each create a key, which would orphan the first ciphertext. */
+            val KEY_LOCK = Any()
             const val KEYSTORE = "AndroidKeyStore"
             const val KEY_ALIAS = "arc_unlock_pin_key"
             const val TRANSFORMATION = "AES/GCM/NoPadding"

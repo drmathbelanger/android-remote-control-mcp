@@ -31,6 +31,9 @@ interface UnlockPinStore {
      */
     suspend fun readPin(): CharArray?
 
+    /** An opaque value that changes each time a PIN is stored, even the same PIN again; null when none is stored. */
+    suspend fun revision(): String?
+
     companion object {
         /** The fewest digits a PIN has. */
         const val MIN_PIN_LENGTH = 4
