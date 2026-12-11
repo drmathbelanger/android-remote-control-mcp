@@ -6,8 +6,10 @@ import com.danielealbano.androidremotecontrolmcp.services.accounts.ElevatedAccou
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthConnectGateway
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthDayTotals
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthMetricValue
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthReadQuery
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthRecordPage
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthRecordType
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthTimes
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -16,6 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.time.ZoneId
 
 /** The accounts read with the elevated shell, and whether the dump they come from was cut. */
 internal class ElevatedAccounts(
@@ -63,9 +66,11 @@ internal object AccountsHealthJson {
         }
     }
 
+    /** A page of records, after the type and the period read (in [zone]) that a next page must repeat. */
     suspend fun records(
-        type: HealthRecordType,
+        query: HealthReadQuery,
         page: HealthRecordPage,
+        zone: ZoneId,
         gate: PrivacyToolGate,
         privacyEnabled: Boolean,
     ): JsonObject {
@@ -78,7 +83,9 @@ internal object AccountsHealthJson {
             }
         batch.resolve(gate)
         return buildJsonObject {
-            put("type", type.key)
+            put("type", query.type.key)
+            put("start_time", HealthTimes.format(query.start, null, zone))
+            put("end_time", HealthTimes.format(query.end, null, zone))
             putJsonArray("records") {
                 page.records.forEachIndexed { index, record ->
                     addJsonObject {

@@ -59,8 +59,8 @@ internal class ReadHealthRecordsHandler(
         context.requireHealthConnect()
         context.requireGranted(query.type)
         val page = context.healthCall { context.health.readRecords(query) }
-        val json =
-            AccountsHealthJson.records(query.type, page, context.privacy.privacyToolGate, context.privacyEnabled())
+        val gate = context.privacy.privacyToolGate
+        val json = AccountsHealthJson.records(query, page, context.clock.zone, gate, context.privacyEnabled())
         return McpToolUtils.untrustedTextResult(json.toString())
     }
 
@@ -79,7 +79,9 @@ internal class ReadHealthRecordsHandler(
 
     private fun queryOf(reader: ContactArgumentReader): HealthReadQuery {
         val type = AccountsHealthArguments.type(reader)
-        val end = AccountsHealthArguments.instant(reader, "end_time") ?: context.clock.instant()
+        // Truncated to the second, so the end_time a page returns can be passed again as is
+        val now = context.clock.instant().truncatedTo(ChronoUnit.SECONDS)
+        val end = AccountsHealthArguments.instant(reader, "end_time") ?: now
         val start =
             AccountsHealthArguments.instant(reader, "start_time") ?: end.minus(Duration.ofDays(DEFAULT_WINDOW_DAYS))
         if (!start.isBefore(end)) ContactArgumentReader.invalid("end_time", "must be after start_time")

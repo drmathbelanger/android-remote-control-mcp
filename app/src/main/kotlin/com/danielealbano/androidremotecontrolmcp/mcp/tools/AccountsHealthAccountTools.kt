@@ -17,14 +17,21 @@ internal object HiddenAccounts {
 
     private const val JUSTIFICATION = "List every account of the phone, including those Android hides from this app"
 
+    /** How much of a failed dump's output the error quotes. */
+    private const val ERROR_OUTPUT_CHARS = 500
+
     /**
-     * The accounts the dump lists. A non-zero exit fails the call without the output, which holds account names and
-     * would bypass Privacy Mode.
+     * The accounts the dump lists. A non-zero exit fails the call; its error quotes the start of the output only with
+     * Privacy Mode off ([privacyEnabled] false), since the output can hold account names the gate would not see.
      */
-    suspend fun read(runner: ElevatedCommandRunner): ElevatedAccounts {
+    suspend fun read(
+        runner: ElevatedCommandRunner,
+        privacyEnabled: Boolean,
+    ): ElevatedAccounts {
         val result = runner.run(COMMAND, JUSTIFICATION)
         if (result.exitCode != 0) {
-            throw McpToolException.ActionFailed("'$COMMAND' failed with exit code ${result.exitCode}")
+            val output = if (privacyEnabled) "" else ": ${result.output.take(ERROR_OUTPUT_CHARS)}"
+            throw McpToolException.ActionFailed("'$COMMAND' failed with exit code ${result.exitCode}$output")
         }
         return ElevatedAccounts(DumpsysAccountParser.parse(result.output), result.truncated)
     }
@@ -39,10 +46,10 @@ internal class ListAccountsHandler(
         val reader = context.strict(arguments)
         // A disabled parameter is ignored, as get_location ignores a disabled fresh_fix
         val includeHidden = includeHiddenEnabled && (reader.optionalBoolean(PARAM_INCLUDE_HIDDEN) ?: false)
+        val privacyEnabled = context.privacyEnabled()
         val visible = visibleAccounts()
-        val elevated = if (includeHidden) HiddenAccounts.read(context.deps.elevated) else null
-        val json =
-            AccountsHealthJson.accounts(visible, elevated, context.privacy.privacyToolGate, context.privacyEnabled())
+        val elevated = if (includeHidden) HiddenAccounts.read(context.deps.elevated, privacyEnabled) else null
+        val json = AccountsHealthJson.accounts(visible, elevated, context.privacy.privacyToolGate, privacyEnabled)
         return McpToolUtils.untrustedTextResult(json.toString())
     }
 

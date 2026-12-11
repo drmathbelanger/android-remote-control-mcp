@@ -24,9 +24,12 @@ internal class AccountsHealthToolContext(
     val deps: AccountsHealthToolDeps,
     val privacy: PrivacyToolDeps,
     val prefix: String,
-    val clock: Clock = Clock.systemDefaultZone(),
+    private val clockSource: () -> Clock = { Clock.systemDefaultZone() },
 ) {
     val health: HealthConnectGateway get() = deps.healthConnect
+
+    /** The clock in the phone's current time zone, read on each call so a zone change is followed. */
+    val clock: Clock get() = clockSource()
 
     /** Whether Privacy Mode is on: when it is off, nothing is detected, redacted or refused. */
     suspend fun privacyEnabled(): Boolean = deps.privacyModeManager.currentConfig().enabled
@@ -81,6 +84,14 @@ internal class AccountsHealthToolContext(
 
             is HealthConnectFailure.RateLimited -> {
                 McpToolException.ActionFailed("Health Connect's rate limit was reached: retry in a few minutes")
+            }
+
+            is HealthConnectFailure.Unsupported -> {
+                McpToolException.ActionFailed(
+                    "This phone's Health Connect cannot compute these metrics (blood pressure needs Android 15, or " +
+                        "Android 14 with SDK extension 10): read the records with " +
+                        "${prefix}${ReadHealthRecordsHandler.TOOL_NAME}",
+                )
             }
 
             is HealthConnectFailure.TimedOut -> {
