@@ -47,6 +47,40 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
+    <!-- SMS & MMS tools -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
+    <!-- Display & power tools -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets ACQUIRE_CAUSES_WAKEUP turn the screen on (API 34+); without it the tools fall back to the elevated shell -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
+    <!-- Display & power and device settings tools: system settings (Modify system settings special access, granted
+         by appops), secure and global settings (granted by adb); never requested at runtime -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Device settings tools: the wallpaper -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- App administration tools: install and uninstall with Android's confirmation (method system_dialog) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- App administration tools: usage time and app sizes, granted with appops (special access) -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Tasker: run a task (android_run_tasker_task) and read the task list (android_list_tasker_tasks) -->
+    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
+
     <!-- WiFi (Event Channel) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
@@ -73,6 +107,16 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
+        </intent>
+        <!-- Keys and automation tools: Tasker (its package and task provider) and the voice assistant -->
+        <package android:name="net.dinglisch.android.taskerm" />
+        <package android:name="net.dinglisch.android.tasker" />
+        <provider android:authorities="net.dinglisch.android.tasker" />
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
         </intent>
     </queries>
 
@@ -218,6 +262,46 @@
         <receiver
             android:name=".services.shell.approval.ElevationApprovalReceiver"
             android:exported="false" />
+
+        <!-- Display & power: transparent trampoline asking Android to dismiss the lock screen -->
+        <activity
+            android:name=".services.display.DismissKeyguardActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:turnScreenOn="true" />
+
+        <!-- Display & power: transparent trampoline showing Android's screen capture consent -->
+        <activity
+            android:name=".services.display.ScreenRecordingConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Display & power: screen recording foreground service -->
+        <service
+            android:name=".services.display.ScreenRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Keys and automation: transparent screen that opens Android's keyboard picker -->
+        <activity
+            android:name=".services.inputmethods.InputMethodPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- SMS & MMS: serves an outgoing MMS PDU to the phone process, through a URI grant only -->
+        <provider
+            android:name=".services.sms.MmsPduProvider"
+            android:authorities="${applicationId}.mmspdu"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
