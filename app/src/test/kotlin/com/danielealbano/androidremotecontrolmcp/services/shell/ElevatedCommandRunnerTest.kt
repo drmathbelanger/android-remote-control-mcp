@@ -75,24 +75,23 @@ class ElevatedCommandRunnerTest {
         return launch
     }
 
-    private suspend fun TestScope.failure(
+    private suspend fun ElevatedCommandRunner.failure(
         command: String = COMMAND,
         justification: String = JUSTIFICATION,
-    ): Throwable? = runCatching { runner().run(command, justification) }.exceptionOrNull()
+    ): Throwable? = runCatching { this.run(command, justification) }.exceptionOrNull()
 
     private fun assertNothingStarted() {
         coVerify(exactly = 0) { processManager.startAndAwait(any(), any(), any(), any()) }
     }
 
-    private fun shellLog(): List<String> =
-        log.entries.filter { it.type == ServerLogEntry.Type.SHELL }.map { it.message }
+    private fun shellLog(): List<String> = log.ofType(ServerLogEntry.Type.SHELL).map { it.message }
 
     @Test
     fun `elevation disabled in the settings is refused, logged, and starts nothing`() =
         runTest {
             config = ShellConfig()
 
-            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, failure())
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("disabled"), error.message)
             assertTrue(shellLog().single().contains("command: $COMMAND"), shellLog().toString())
@@ -104,7 +103,7 @@ class ElevatedCommandRunnerTest {
         runTest {
             config = config.copy(autoAllowElevation = true, blocklist = listOf("*wifi*"))
 
-            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, failure())
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("'*wifi*'"), error.message)
             assertNothingStarted()
@@ -156,7 +155,7 @@ class ElevatedCommandRunnerTest {
         runTest {
             coEvery { approvals.request(any(), any(), any()) } returns ElevationVerdict.DENIED
 
-            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, failure())
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("denied"), error.message)
             assertNothingStarted()
@@ -167,7 +166,7 @@ class ElevatedCommandRunnerTest {
         runTest {
             coEvery { approvals.request(any(), any(), any()) } returns ElevationVerdict.TIMED_OUT
 
-            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, failure())
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("did not answer"), error.message)
             assertNothingStarted()
@@ -196,7 +195,7 @@ class ElevatedCommandRunnerTest {
                 ElevationVerdict.APPROVED
             }
 
-            val error = assertInstanceOf(McpToolException.Timeout::class.java, failure())
+            val error = assertInstanceOf(McpToolException.Timeout::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("10-second"), error.message)
             assertNothingStarted()
@@ -209,10 +208,20 @@ class ElevatedCommandRunnerTest {
             startReturns(page(state = ShellProcessState.RUNNING, exitCode = null))
             coEvery { processManager.killAndAwait(7, KILL_SETTLE_MS) } returns page(ShellProcessState.KILLED).snapshot
 
-            val error = assertInstanceOf(McpToolException.Timeout::class.java, failure())
+            val error = assertInstanceOf(McpToolException.Timeout::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("90-second"), error.message)
             coVerify(exactly = 1) { processManager.killAndAwait(7, KILL_SETTLE_MS) }
+        }
+
+    @Test
+    fun `command that leaves the process table before it is stopped is still a timeout`() =
+        runTest {
+            config = config.copy(autoAllowElevation = true)
+            startReturns(page(state = ShellProcessState.RUNNING, exitCode = null))
+            coEvery { processManager.killAndAwait(7, KILL_SETTLE_MS) } throws McpToolException.InvalidParams("gone")
+
+            assertInstanceOf(McpToolException.Timeout::class.java, runner().failure())
         }
 
     @Test
@@ -221,7 +230,7 @@ class ElevatedCommandRunnerTest {
             config = config.copy(autoAllowElevation = true)
             startReturns(page(state = ShellProcessState.TIMED_OUT, exitCode = null))
 
-            assertInstanceOf(McpToolException.Timeout::class.java, failure())
+            assertInstanceOf(McpToolException.Timeout::class.java, runner().failure())
             coVerify(exactly = 0) { processManager.killAndAwait(any(), any()) }
         }
 
@@ -252,7 +261,7 @@ class ElevatedCommandRunnerTest {
             config = config.copy(autoAllowElevation = true)
             startReturns(page(state = ShellProcessState.FAILED, exitCode = null, failure = "the pipe broke"))
 
-            val error = assertInstanceOf(McpToolException.ActionFailed::class.java, failure())
+            val error = assertInstanceOf(McpToolException.ActionFailed::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("the pipe broke"), error.message)
         }
@@ -265,7 +274,7 @@ class ElevatedCommandRunnerTest {
             val noBackend = McpToolException.PermissionDenied(message)
             coEvery { processManager.startAndAwait(any(), any(), any(), any()) } throws noBackend
 
-            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, failure())
+            val error = assertInstanceOf(McpToolException.PermissionDenied::class.java, runner().failure())
 
             assertTrue(error.message.orEmpty().contains("su was not found"), error.message)
         }
@@ -277,7 +286,7 @@ class ElevatedCommandRunnerTest {
             val notStarted = McpToolException.ActionFailed("The command could not start through shizuku: binder died")
             coEvery { processManager.startAndAwait(any(), any(), any(), any()) } throws notStarted
 
-            assertInstanceOf(McpToolException.ActionFailed::class.java, failure())
+            assertInstanceOf(McpToolException.ActionFailed::class.java, runner().failure())
         }
 
     @Test
@@ -294,7 +303,7 @@ class ElevatedCommandRunnerTest {
                 )
 
             invalid.forEach { (command, justification) ->
-                assertInstanceOf(McpToolException.InvalidParams::class.java, failure(command, justification))
+                assertInstanceOf(McpToolException.InvalidParams::class.java, runner().failure(command, justification))
             }
             assertNothingStarted()
             assertTrue(shellLog().isEmpty())
