@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonObject
 
 private const val PARAM_ADDRESS = "address"
 private const val BLUETOOTH_SETTINGS_ACTION = "android.settings.BLUETOOTH_SETTINGS"
+private const val PROFILES_NOTE =
+    " (on the profiles apps can see: headset, a2dp, hearing_aid, le_audio, hid_device, gatt)"
 
 /** The paired devices, after checking the device has Bluetooth and BLUETOOTH_CONNECT is granted. */
 private suspend fun pairedDevices(deps: ConnectivityToolDeps): List<BluetoothDeviceEntry> {
@@ -69,7 +71,7 @@ open class BluetoothConnectionHandler internal constructor(
         val devices = pairedDevices(deps)
         requireBluetoothOn()
         val device = devices.firstOrNull { it.address.equals(address, ignoreCase = true) } ?: throw notPaired(address)
-        if (device.connected == connect) return McpToolUtils.textResult("$address is already $state")
+        if (device.connected == connect) return McpToolUtils.textResult("$address is already $state$PROFILES_NOTE")
         throw McpToolException.ActionFailed(
             "Android gives apps no way to ${verb()} a paired device: the profiles' connect() and disconnect() are " +
                 "system APIs, and 'cmd bluetooth_manager' has no such command. ${alternatives()}",

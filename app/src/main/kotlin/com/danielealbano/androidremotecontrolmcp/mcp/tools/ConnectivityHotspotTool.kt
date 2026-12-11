@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ConnectivityToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -33,13 +34,13 @@ internal object HotspotParams {
     fun config(arguments: JsonObject?): HotspotConfig {
         val ssid = ConnectivityArgs.ssid(McpToolUtils.requireString(arguments, SSID), SSID)
         val security = keyword(arguments, SECURITY, SECURITY_TYPES, DEFAULT_SECURITY)
-        val password =
-            if (security == OPEN) {
-                null
-            } else {
-                ConnectivityArgs.passphrase(McpToolUtils.requireString(arguments, PASSWORD), PASSWORD)
-            }
-        return HotspotConfig(ssid, security, password, keyword(arguments, BAND, BANDS, ""))
+        val password = ConnectivityArgs.optionalSecret(arguments, PASSWORD)
+        val isOpen = security == OPEN
+        if (isOpen == (password != null)) {
+            throw McpToolException.InvalidParams("'$PASSWORD' is required, unless security is open, which refuses it")
+        }
+        val passphrase = password?.let { ConnectivityArgs.passphrase(it, PASSWORD) }
+        return HotspotConfig(ssid, security, passphrase, keyword(arguments, BAND, BANDS, ""))
     }
 
     private fun keyword(
@@ -83,7 +84,9 @@ class SetHotspotEnabledHandler(
                 "cmd wifi start-softap ${ShellArgs.quote(config.ssid)} ${config.security}$passwordPart$bandPart"
             val action = "Starting the hotspot"
             val run = ElevatedRun(command, deps.elevated.run(command, "$action '${config.ssid}', as asked"))
-            if (!run.result.output.contains(STARTED_MARKER)) throw ConnectivityShell.failure(action, run)
+            // A hotspot already on makes the callback print the success line, then the start fails: failure first
+            val started = !ConnectivityShell.reportsFailure(run.result) && run.result.output.contains(STARTED_MARKER)
+            if (!started) throw ConnectivityShell.failure(action, run)
         } finally {
             secret?.let { deps.secrets.delete(it) }
         }

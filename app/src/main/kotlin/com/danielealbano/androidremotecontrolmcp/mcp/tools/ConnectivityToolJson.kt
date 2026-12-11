@@ -49,7 +49,7 @@ internal object ConnectivityToolJson {
     ): JsonObject =
         buildJsonObject {
             put("active_network", snapshot.active?.let(::activeNetwork) ?: JsonNull)
-            put("wifi", snapshot.wifi?.let { wifi(it, hasFineLocation) } ?: JsonNull)
+            put("wifi", snapshot.wifi?.let { wifi(it, hiddenReason(hasFineLocation, snapshot)) } ?: JsonNull)
             put("cellular", snapshot.cellular?.let(::cellular) ?: JsonNull)
             RADIO_KEYS.forEach { (radio, key) -> put(key, snapshot.radios[radio]) }
             put("hotspot_enabled", JsonNull)
@@ -71,12 +71,12 @@ internal object ConnectivityToolJson {
 
     private fun wifi(
         wifi: WifiConnectionInfo,
-        hasFineLocation: Boolean,
+        hiddenReason: String?,
     ): JsonObject =
         buildJsonObject {
             put("ssid", wifi.ssid)
             put("bssid", wifi.bssid)
-            if (wifi.ssid == null && !hasFineLocation) put("ssid_hidden_reason", "ACCESS_FINE_LOCATION is not granted")
+            if (wifi.ssid == null && hiddenReason != null) put("ssid_hidden_reason", hiddenReason)
             put("rssi_dbm", wifi.rssiDbm)
             put("frequency_mhz", wifi.frequencyMhz)
             put("link_speed_mbps", wifi.linkSpeedMbps)
@@ -182,3 +182,14 @@ internal fun megabitsPerSecond(
 }
 
 private fun strings(values: List<String>): JsonArray = JsonArray(values.map { JsonPrimitive(it) })
+
+/** Why Android hides the network name, when the app can tell. */
+private fun hiddenReason(
+    hasFineLocation: Boolean,
+    snapshot: NetworkSnapshot,
+): String? =
+    when {
+        !hasFineLocation -> "ACCESS_FINE_LOCATION is not granted"
+        snapshot.radios[Radio.LOCATION] == false -> "location is off"
+        else -> null
+    }

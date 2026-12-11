@@ -13,8 +13,19 @@ private const val DEFAULT_SCAN_LIMIT = 50
 private const val MAX_SCAN_LIMIT = 200L
 private const val LIST_NETWORKS_COMMAND = "cmd wifi list-networks"
 
+/**
+ * The security type names `WifiConfiguration.getSecurityTypeName` prints, some with spaces, each optionally followed by
+ * `^` (added by auto-upgrade) and joined by `/` (AOSP 13 to 17).
+ */
+private const val SECURITY_NAME =
+    "(?:wpa3 enterprise 192-bit|wpa3 enterprise|passpoint r1/r2|passpoint r3|wpa2-enterprise|wpa2-psk|wpa3-sae|" +
+        "wapi-psk|wapi-cert|open|wep|owe|dpp|unknown)\\^?"
+
 /** One row of `cmd wifi list-networks`: `%-12d %-32s %-4s` (id, SSID, security types) in AOSP 13 to 17. */
-private val SAVED_NETWORK_ROW = Regex("""^\s*(\d+)\s+(.*)\s+(\S+)\s*$""")
+private val SAVED_NETWORK_ROW = Regex("""^\s*(\d+) (.*?) +($SECURITY_NAME(?:/$SECURITY_NAME)*)\s*$""")
+
+/** The same row with a security name this code does not know: the last word is taken as the security. */
+private val SAVED_NETWORK_ROW_FALLBACK = Regex("""^\s*(\d+)\s+(.*)\s+(\S+)\s*$""")
 
 /** Reads the saved Wi-Fi networks with `cmd wifi list-networks`, open to the shell user in AOSP 13 to 17. */
 internal object SavedWifiNetworks {
@@ -31,7 +42,7 @@ internal object SavedWifiNetworks {
     /** The rows of [output]; the header, "No networks" and any other line are skipped. */
     fun parse(output: String): List<SavedWifiNetwork> =
         output.lines().mapNotNull { line ->
-            SAVED_NETWORK_ROW.matchEntire(line)?.let { match ->
+            (SAVED_NETWORK_ROW.matchEntire(line) ?: SAVED_NETWORK_ROW_FALLBACK.matchEntire(line))?.let { match ->
                 val (id, ssid, security) = match.destructured
                 id.toIntOrNull()?.let { SavedWifiNetwork(it, ssid.trim(), security) }
             }

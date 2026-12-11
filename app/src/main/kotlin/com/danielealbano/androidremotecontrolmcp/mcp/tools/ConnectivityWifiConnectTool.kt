@@ -1,11 +1,13 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.connectivity.Radio
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ConnectivityToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 
 private const val MILLIS_PER_SECOND = 1_000L
@@ -17,7 +19,7 @@ private const val CONNECTION_POLL_MS = 1_000L
  * @property password null for `open` and `owe`
  * @property waitSeconds how long to wait for the device to be on the network, 0 not to wait
  */
-internal class WifiConnectRequest(
+internal data class WifiConnectRequest(
     val ssid: String,
     val security: String,
     val password: String?,
@@ -45,7 +47,8 @@ internal object WifiConnectParams {
 
     fun request(arguments: JsonObject?): WifiConnectRequest {
         val ssid = ConnectivityArgs.ssid(McpToolUtils.requireString(arguments, SSID), SSID)
-        val hasPassword = arguments?.get(PASSWORD) != null
+        val password = ConnectivityArgs.optionalSecret(arguments, PASSWORD)
+        val hasPassword = password != null
         val defaultSecurity = if (hasPassword) "wpa2" else "open"
         val security =
             ShellArgs.keyword(
@@ -61,7 +64,6 @@ internal object WifiConnectParams {
         if (waitSeconds !in 0..MAX_WAIT_SECONDS) {
             throw McpToolException.InvalidParams("Parameter '$WAIT_SECONDS' must be between 0 and $MAX_WAIT_SECONDS")
         }
-        val password = if (hasPassword) McpToolUtils.requireString(arguments, PASSWORD) else null
         val bssid = if (arguments?.get(BSSID) != null) McpToolUtils.requireString(arguments, BSSID) else null
         return WifiConnectRequest(
             ssid = ssid,
@@ -105,7 +107,7 @@ class ConnectWifiHandler(
         val started = "Android started connecting to '${request.ssid}'"
         return when {
             request.waitSeconds == 0 -> McpToolUtils.textResult(started)
-            !deps.state.hasFineLocation() -> McpToolUtils.textResult("$started; $UNCONFIRMED")
+            !canReadNetworkName() -> McpToolUtils.textResult("$started; $UNCONFIRMED")
             awaitNetwork(request) -> McpToolUtils.textResult("Connected to '${request.ssid}'")
             else -> throw notConnected(request, started)
         }
@@ -131,17 +133,16 @@ class ConnectWifiHandler(
         }
     }
 
-    private suspend fun awaitNetwork(request: WifiConnectRequest): Boolean {
-        val timeoutMs = request.waitSeconds * MILLIS_PER_SECOND
-        var waitedMs = 0L
-        var connected = deps.state.wifiConnection()?.ssid == request.ssid
-        while (!connected && waitedMs < timeoutMs) {
-            delay(CONNECTION_POLL_MS)
-            waitedMs += CONNECTION_POLL_MS
-            connected = deps.state.wifiConnection()?.ssid == request.ssid
-        }
-        return connected
-    }
+    // Android hides network names without ACCESS_FINE_LOCATION, and with location off
+    private fun canReadNetworkName(): Boolean =
+        deps.state.hasFineLocation() && deps.state.radioState(Radio.LOCATION) != false
+
+    // A deadline on the whole wait: each read itself may wait up to a second while Wi-Fi is not connected
+    private suspend fun awaitNetwork(request: WifiConnectRequest): Boolean =
+        withTimeoutOrNull(request.waitSeconds * MILLIS_PER_SECOND) {
+            while (deps.state.wifiConnection()?.ssid != request.ssid) delay(CONNECTION_POLL_MS)
+            true
+        } ?: false
 
     override fun description(toolNamePrefix: String): String =
         "Saves a Wi-Fi network and connects to it, then waits until the device is on it. Elevated shell command " +
@@ -168,6 +169,6 @@ class ConnectWifiHandler(
 
     companion object {
         const val TOOL_NAME = "connect_wifi"
-        private const val UNCONFIRMED = "not confirmed: without ACCESS_FINE_LOCATION, Android hides network names"
+        private const val UNCONFIRMED = "not confirmed: Android hides network names (location access or location off)"
     }
 }

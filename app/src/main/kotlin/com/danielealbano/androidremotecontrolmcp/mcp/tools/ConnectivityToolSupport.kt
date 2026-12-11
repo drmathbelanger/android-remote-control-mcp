@@ -8,6 +8,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -149,17 +150,23 @@ internal object ConnectivityShell {
             )
         } else {
             McpToolException.ActionFailed(
-                "$action failed: '${run.command}' exited ${run.result.exitCode}. ${outputNote(run.result)}",
+                withOutput("$action failed: '${run.command}' exited ${run.result.exitCode}.", run.result),
             )
         }
 
-    /** The output of [result] for an error message, cut short and marked as untrusted. */
-    fun outputNote(result: ElevatedCommandResult): String {
+    /**
+     * [message] followed by the output of [result], cut short. When there is output, the untrusted-content warning
+     * comes first, as the project's anti-prompt-injection rule asks.
+     */
+    fun withOutput(
+        message: String,
+        result: ElevatedCommandResult,
+    ): String {
         val text = result.output.trim().take(OUTPUT_SNIPPET_CHARS)
         return if (text.isEmpty()) {
-            "It printed nothing."
+            "$message It printed nothing."
         } else {
-            "Its output:\n${McpToolUtils.UNTRUSTED_CONTENT_WARNING}\n$text"
+            "${McpToolUtils.UNTRUSTED_CONTENT_WARNING}\n$message Its output:\n$text"
         }
     }
 
@@ -209,6 +216,19 @@ internal object ConnectivityArgs {
             )
         }
         return value
+    }
+
+    /** The string [name], or null when absent. Unlike [McpToolUtils.requireString], errors never repeat the value. */
+    fun optionalSecret(
+        arguments: JsonObject?,
+        name: String,
+    ): String? {
+        val element = arguments?.get(name) ?: return null
+        val primitive = element as? JsonPrimitive
+        if (primitive == null || !primitive.isString) {
+            throw McpToolException.InvalidParams("Parameter '$name' must be a string")
+        }
+        return primitive.content
     }
 
     /** A WPA2/WPA3 passphrase: 8 to 63 printable ASCII characters. The error never repeats the value. */

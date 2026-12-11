@@ -97,8 +97,11 @@ open class RadioToggleHandler internal constructor(
         enabled: Boolean,
     ): McpToolException =
         McpToolException.ActionFailed(
-            "'${run.command}' exited 0, but ${switch.label} is still ${ConnectivityArgs.onOff(!enabled)} after " +
-                "${RADIO_VERIFY_TIMEOUT_MS / MILLIS_PER_SECOND} s. ${ConnectivityShell.outputNote(run.result)}",
+            ConnectivityShell.withOutput(
+                "'${run.command}' exited 0, but ${switch.label} is still ${ConnectivityArgs.onOff(!enabled)} after " +
+                    "${RADIO_VERIFY_TIMEOUT_MS / MILLIS_PER_SECOND} s.",
+                run.result,
+            ),
         )
 
     override fun description(toolNamePrefix: String): String =
