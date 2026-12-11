@@ -5,7 +5,9 @@ import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertTrue
 
@@ -23,6 +25,12 @@ internal fun toolArgs(vararg pairs: Pair<String, Any>): JsonObject =
             }
         }
     }
+
+/** The first object of the array [key]. */
+internal fun JsonObject.firstIn(key: String): JsonObject = getValue(key).jsonArray[0].jsonObject
+
+/** The string value of [key], or null. */
+internal fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.content
 
 /** The text of the first content item. */
 internal fun CallToolResult.firstText(): String = (content[0] as TextContent).text

@@ -103,7 +103,7 @@ class FilesMediaGalleryToolsTest {
                 assertEquals(10L, query.captured.minSizeBytes)
                 assertEquals(5, query.captured.limit)
                 assertNull(query.captured.near)
-                assertEquals(7, json.getValue("items").jsonArray[0].jsonObject["id"]?.jsonPrimitive?.int)
+                assertEquals("7", json.firstIn("items").text("id"))
             }
 
         @Test
@@ -187,7 +187,7 @@ class FilesMediaGalleryToolsTest {
                 assertEquals("hidden", json["location_status"]?.jsonPrimitive?.content)
                 val hint = json["location_hint"]?.jsonPrimitive?.content.orEmpty()
                 assertTrue(hint.contains("ACCESS_MEDIA_LOCATION"))
-                assertEquals("Pixel 10", json.getValue("metadata").jsonObject["model"]?.jsonPrimitive?.content)
+                assertEquals("Pixel 10", json.getValue("metadata").jsonObject.text("model"))
             }
 
         @Test

@@ -75,9 +75,10 @@ class SharedPathResolverTest {
 
     @Test
     fun `refuses a parent segment even when it would stay inside the volume`() {
-        val error = assertThrows<McpToolException.InvalidParams> {
-            resolve("${volume.path}/Download/../Download/a.txt")
-        }
+        val error =
+            assertThrows<McpToolException.InvalidParams> {
+                resolve("${volume.path}/Download/../Download/a.txt")
+            }
 
         assertTrue(error.message.orEmpty().contains(".."))
     }

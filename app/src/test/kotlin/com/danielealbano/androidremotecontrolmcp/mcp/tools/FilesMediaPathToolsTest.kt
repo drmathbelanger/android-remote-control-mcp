@@ -76,7 +76,7 @@ class FilesMediaPathToolsTest {
                 val result = ListPathHandler(reader).execute(toolArgs("path" to DIR, "offset" to 5, "limit" to 10))
                 val json = result.untrustedJson()
 
-                assertEquals("a.txt", json.getValue("files").jsonArray[0].jsonObject["name"]?.jsonPrimitive?.content)
+                assertEquals("a.txt", json.firstIn("files").text("name"))
                 assertEquals(6L, json["total_count"]?.jsonPrimitive?.long)
             }
 
