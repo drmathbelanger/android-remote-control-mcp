@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.di
 
 import com.danielealbano.androidremotecontrolmcp.data.repository.ShellSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.ShellSettingsImpl
+import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
+import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunnerImpl
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellCommandAuthorizer
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellCommandAuthorizerImpl
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
@@ -28,6 +30,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+@Suppress("TooManyFunctions")
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ShellModule {
@@ -70,4 +73,7 @@ abstract class ShellModule {
 
     @Binds
     abstract fun bindShellLifecycle(impl: ShellLifecycleImpl): ShellLifecycle
+
+    @Binds
+    abstract fun bindElevatedCommandRunner(impl: ElevatedCommandRunnerImpl): ElevatedCommandRunner
 }
