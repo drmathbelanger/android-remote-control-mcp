@@ -64,7 +64,8 @@ private fun numberTool(context: TelephonyToolContext) =
         context.calls.strict(arguments)
         val sims = context.calls.unwrap(context.calls.manager.listAccounts())
         val numbers = sims.map { context.deps.voicemails.voicemailNumber(it.accountId) }
-        val parties = context.deps.calls.callPartyResolver.resolve(numbers.map { it.number }, omitModelNames = false)
+        val resolver = context.deps.calls.callPartyResolver
+        val parties = resolver.resolve(numbers.map { it.number }, omitModelNames = false)
         val result =
             buildJsonObject {
                 putJsonArray("sims") {
@@ -94,7 +95,8 @@ private suspend fun voicemailsJson(
     context: TelephonyToolContext,
     rows: List<VoicemailRow>,
 ): List<JsonObject> {
-    val parties = context.deps.calls.callPartyResolver.resolve(rows.map { it.number }, omitModelNames = false)
+    val resolver = context.deps.calls.callPartyResolver
+    val parties = resolver.resolve(rows.map { it.number }, omitModelNames = false)
     val transcriptions =
         context.privacy.privacyToolGate.texts(rows.map { it.transcription to "voicemail_transcription" })
     return rows.mapIndexed { index, row ->

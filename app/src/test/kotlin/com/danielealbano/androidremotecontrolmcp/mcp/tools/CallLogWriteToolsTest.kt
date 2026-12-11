@@ -44,8 +44,7 @@ class CallLogWriteToolsTest {
             } + extra,
         )
 
-    private fun invalidMessage(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
+    private fun invalid(error: Throwable?) = assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
 
     @Test
     fun `add writes the row and returns its id`() =
@@ -109,10 +108,10 @@ class CallLogWriteToolsTest {
                 add("a6", mapOf("account_id" to JsonPrimitive(0))) to "account_id: expected an integer greater than 0",
                 add("a7", mapOf("read" to JsonPrimitive("yes"))) to "read: expected a boolean",
             ).forEach { (arguments, message) ->
-                assertEquals(message, invalidMessage(tools.failure(TelephonyToolNames.ADD_LOG_ENTRY, arguments)))
+                assertEquals(message, invalid(tools.failure(TelephonyToolNames.ADD_LOG_ENTRY, arguments)))
             }
             val noType = JsonObject(add("a8").filterKeys { it != "type" })
-            assertEquals("type: required", invalidMessage(tools.failure(TelephonyToolNames.ADD_LOG_ENTRY, noType)))
+            assertEquals("type: required", invalid(tools.failure(TelephonyToolNames.ADD_LOG_ENTRY, noType)))
             coVerify(exactly = 0) { tools.callLogWriter.insert(any()) }
         }
 
@@ -163,7 +162,7 @@ class CallLogWriteToolsTest {
                 }
 
             val refused = tools.failure(TelephonyToolNames.DELETE_LOG_ENTRIES, ids)
-            assertEquals(CONFIRM_DELETE_MESSAGE, invalidMessage(refused))
+            assertEquals(CONFIRM_DELETE_MESSAGE, invalid(refused))
 
             val result = tools.call(TelephonyToolNames.DELETE_LOG_ENTRIES, JsonObject(ids + confirmed()))
             assertEquals("""{"deleted":2,"has_more":false}""", firstLineOf(result))
@@ -193,7 +192,7 @@ class CallLogWriteToolsTest {
                 } to "to: must be after from",
             ).forEach { (arguments, message) ->
                 val error = tools.failure(TelephonyToolNames.DELETE_LOG_ENTRIES, JsonObject(arguments + confirmed()))
-                assertEquals(message, invalidMessage(error))
+                assertEquals(message, invalid(error))
             }
             coVerify(exactly = 0) { tools.callLogWriter.delete(any()) }
         }

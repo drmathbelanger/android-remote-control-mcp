@@ -1,7 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.telephony.TelephonyManager
-import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore
+import com.danielealbano.androidremotecontrolmcp.mcp.IdempotencyStore.RecordedFailure
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.telephony.USSD_TIMEOUT_MS
 import com.danielealbano.androidremotecontrolmcp.services.telephony.UssdReply
@@ -60,7 +60,7 @@ private fun sendUssdTool(context: TelephonyToolContext) =
             context.calls.requireConfirm(reader)
             val code = ussdCodeOf(reader)
             val sim = if ("account_id" in values) context.simFor(reader.requireId("account_id")) else null
-            if (!markStarted()) telephonyNotStarted("USSD request was")
+            if (!markStarted()) telephonyNotStarted("The USSD request was cancelled before it was sent")
             replyResult(context, context.deps.ussdSender.send(code, sim?.accountId))
         }
     }
@@ -90,8 +90,7 @@ private suspend fun replyResult(
         UssdReply.TimedOut -> recordedFailure(TIMEOUT_MESSAGE)
     }
 
-private fun recordedFailure(message: String): Nothing =
-    throw IdempotencyStore.RecordedFailure(McpToolException.ActionFailed(message))
+private fun recordedFailure(message: String): Nothing = throw RecordedFailure(McpToolException.ActionFailed(message))
 
 private suspend fun answerResult(
     context: TelephonyToolContext,

@@ -49,11 +49,9 @@ class InCallAudioToolsTest {
             put("confirm", true)
         }
 
-    private fun actionFailed(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.ActionFailed::class.java, error).message
+    private fun failed(error: Throwable?) = assertInstanceOf(McpToolException.ActionFailed::class.java, error).message
 
-    private fun invalid(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
+    private fun invalid(error: Throwable?) = assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
 
     @Test
     fun `state names the mode and the devices`() =
@@ -105,7 +103,7 @@ class InCallAudioToolsTest {
                 "Android did not move the call to the speaker: on this phone only the phone app can change the route " +
                     "of a call. Let Telecom bind this app's call companion service, which applies to the next call: " +
                     GRANT_COMMAND,
-                actionFailed(error),
+                failed(error),
             )
             coVerify { tools.audio.requestSpeaker(false) }
         }
@@ -120,7 +118,7 @@ class InCallAudioToolsTest {
 
             val error = tools.failure(TelephonyToolNames.SPEAKERPHONE, switch("on", true))
 
-            assertTrue(actionFailed(error)!!.startsWith("Android did not move the call to the speaker"))
+            assertTrue(failed(error)!!.startsWith("Android did not move the call to the speaker"))
         }
 
     @Test
@@ -150,7 +148,7 @@ class InCallAudioToolsTest {
                     switch("muted", true) to TelephonyToolNames.MUTED,
                 )
             calls.forEach { (arguments, name) ->
-                assertEquals(InCallAudioController.NO_CALL_MESSAGE, actionFailed(tools.failure(name, arguments)))
+                assertEquals(InCallAudioController.NO_CALL_MESSAGE, failed(tools.failure(name, arguments)))
             }
             coVerify(exactly = 0) { tools.audio.requestSpeaker(any()) }
             coVerify(exactly = 0) { tools.audio.setMicrophoneMute(any()) }
@@ -203,7 +201,7 @@ class InCallAudioToolsTest {
             assertEquals(
                 "Android did not mute the microphone of the call. Let Telecom bind this app's call companion " +
                     "service, which applies to the next call: $GRANT_COMMAND",
-                actionFailed(error),
+                failed(error),
             )
         }
 
@@ -259,7 +257,7 @@ class InCallAudioToolsTest {
 
             assertEquals(
                 "No active call: DTMF tones go to the call in progress, not to a ringing or held call",
-                actionFailed(error),
+                failed(error),
             )
         }
 

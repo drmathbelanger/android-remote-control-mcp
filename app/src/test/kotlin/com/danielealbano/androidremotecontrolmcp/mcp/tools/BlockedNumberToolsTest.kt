@@ -18,8 +18,7 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("Blocked number tools")
 class BlockedNumberToolsTest {
-    private fun invalid(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
+    private fun invalid(error: Throwable?) = assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
 
     @Test
     fun `list pages the rows with their contact and the warning`() =

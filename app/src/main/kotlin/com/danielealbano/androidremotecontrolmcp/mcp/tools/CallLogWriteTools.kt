@@ -25,8 +25,7 @@ private val TYPE_CODES =
     )
 
 /** `add_call_log_entry` (keyed) and `delete_call_log_entries` (by ids or by an explicit filter, with `confirm`). */
-internal fun callLogWriteTools(context: TelephonyToolContext): List<CallTool> =
-    listOf(addTool(context), deleteTool(context))
+internal fun callLogWriteTools(context: TelephonyToolContext) = listOf(addTool(context), deleteTool(context))
 
 private fun addTool(context: TelephonyToolContext) =
     CallTool(TelephonyToolNames.ADD_LOG_ENTRY, addDescription(), addSchema) { arguments ->
@@ -52,7 +51,7 @@ private fun addTool(context: TelephonyToolContext) =
                     handleId = sim?.handleId,
                     handleComponent = sim?.handleComponent,
                 )
-            if (!markStarted()) telephonyNotStarted("call log entry was")
+            if (!markStarted()) telephonyNotStarted("The call log entry was cancelled before it was written")
             val callId = context.deps.callLogWriter.insert(row)
             McpToolUtils.textResult(buildJsonObject { put("call_id", callId) }.toString())
         }

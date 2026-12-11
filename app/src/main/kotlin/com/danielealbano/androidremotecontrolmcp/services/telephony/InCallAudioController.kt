@@ -82,8 +82,7 @@ class InCallAudioController(
     companion object {
         const val NO_CALL_MESSAGE = "No call in progress: the speakerphone and the microphone mute apply to a call"
 
-        /** Whether [snapshot] routes the call to the built-in speaker. */
-        fun isSpeaker(snapshot: CallAudioSnapshot): Boolean =
-            snapshot.communicationDevice == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        /** Whether [state] routes the call to the built-in speaker. */
+        fun isSpeaker(state: CallAudioSnapshot) = state.communicationDevice == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
     }
 }

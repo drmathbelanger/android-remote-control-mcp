@@ -78,7 +78,7 @@ private fun dtmfTool(context: TelephonyToolContext) =
             if (!DTMF_DIGITS.matches(digits)) ContactArgumentReader.invalid("digits", DTMF_RULE)
             val companion = context.deps.callCompanion
             if (!companion.isConnected()) telephonyRefuse(dtmfDeniedMessage(companion.grantCommand, context.prefix))
-            if (!markStarted()) telephonyNotStarted("DTMF tones were")
+            if (!markStarted()) telephonyNotStarted("The DTMF tones were cancelled before they were sent")
             if (!companion.sendDtmf(digits)) telephonyFail(NO_ACTIVE_CALL_MESSAGE)
             McpToolUtils.textResult(buildJsonObject { put("status", "sent") }.toString())
         }
@@ -92,7 +92,10 @@ private fun audioJson(state: InCallAudioState): JsonObject {
         put("speakerphone", InCallAudioController.isSpeaker(snapshot))
         put("communication_device", snapshot.communicationDevice?.let { DEVICE_NAMES[it] ?: OTHER })
         putJsonArray("available_devices") {
-            snapshot.availableDevices.map { DEVICE_NAMES[it] ?: OTHER }.distinct().forEach { add(it) }
+            snapshot.availableDevices
+                .map { DEVICE_NAMES[it] ?: OTHER }
+                .distinct()
+                .forEach { add(it) }
         }
         put("microphone_muted", snapshot.microphoneMuted)
         put("companion_connected", state.companionConnected)

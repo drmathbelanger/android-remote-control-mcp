@@ -33,11 +33,9 @@ private const val VOICEMAIL_JSON =
 
 @DisplayName("Voicemail tools")
 class VoicemailToolsTest {
-    private fun invalid(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
+    private fun invalid(error: Throwable?) = assertInstanceOf(McpToolException.InvalidParams::class.java, error).message
 
-    private fun actionFailed(error: Throwable?): String? =
-        assertInstanceOf(McpToolException.ActionFailed::class.java, error).message
+    private fun failed(error: Throwable?) = assertInstanceOf(McpToolException.ActionFailed::class.java, error).message
 
     @Test
     fun `list pages the voicemails with the warning`() =
@@ -107,7 +105,7 @@ class VoicemailToolsTest {
             val noId = tools.failure(TelephonyToolNames.GET_VOICEMAIL, buildJsonObject { })
             assertEquals("voicemail_id: required", invalid(noId))
             val missing = tools.failure(TelephonyToolNames.GET_VOICEMAIL, buildJsonObject { put("voicemail_id", 6) })
-            assertEquals("voicemail_id not found", actionFailed(missing))
+            assertEquals("voicemail_id not found", failed(missing))
             coVerify(exactly = 0) { tools.voicemails.saveAudio(any(), any(), any()) }
         }
 
@@ -127,7 +125,7 @@ class VoicemailToolsTest {
 
             assertEquals("""{"status":"deleted"}""", firstLineOf(result))
             val missing = tools.failure(TelephonyToolNames.DELETE_VOICEMAIL, delete(6))
-            assertEquals("voicemail_id not found", actionFailed(missing))
+            assertEquals("voicemail_id not found", failed(missing))
             val unconfirmed = buildJsonObject { put("voicemail_id", 5) }
             assertEquals(
                 "confirm: must be true, set ONLY after the user explicitly asked for this",

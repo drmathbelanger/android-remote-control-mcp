@@ -19,11 +19,8 @@ private fun listBlockedTool(context: TelephonyToolContext) =
         val paging = telephonyPagingOf(ContactArgumentReader(context.calls.strict(arguments)))
         val rows = context.deps.blockedNumbers.list(paging.limit + 1, paging.offset)
         val page = rows.take(paging.limit)
-        val parties =
-            context.deps.calls.callPartyResolver.resolve(
-                page.map { it.number } + page.map { it.e164Number },
-                omitModelNames = false,
-            )
+        val resolver = context.deps.calls.callPartyResolver
+        val parties = resolver.resolve(page.map { it.number } + page.map { it.e164Number }, omitModelNames = false)
         val result =
             buildJsonObject {
                 putJsonArray("blocked_numbers") {

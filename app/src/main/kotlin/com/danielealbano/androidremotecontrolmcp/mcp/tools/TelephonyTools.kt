@@ -81,5 +81,4 @@ internal fun telephonyRefuse(message: String): Nothing = throw McpToolException.
 internal fun telephonyFail(message: String): Nothing = throw McpToolException.ActionFailed(message)
 
 /** A keyed call whose `markStarted` returned false: nothing was done (see [CallToolContext.keyed]). */
-internal fun telephonyNotStarted(what: String): Nothing =
-    throw CancellationException("The $what cancelled before anything was done")
+internal fun telephonyNotStarted(message: String): Nothing = throw CancellationException(message)
