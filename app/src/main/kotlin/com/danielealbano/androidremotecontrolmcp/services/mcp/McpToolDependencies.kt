@@ -97,7 +97,7 @@ class ShellToolDeps
 
 /**
  * The device tool families: display and power, keys and automation, device settings, app administration, SMS, storage
- * and media.
+ * and media, reminders and scheduling.
  */
 class DeviceFamilyToolDeps
     @Inject
@@ -108,4 +108,5 @@ class DeviceFamilyToolDeps
         val appAdmin: AppAdminToolDeps,
         val sms: SmsToolDeps,
         val filesMedia: FilesMediaToolDeps,
+        val reminders: RemindersToolDeps,
     )

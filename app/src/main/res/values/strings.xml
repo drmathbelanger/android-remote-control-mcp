@@ -119,6 +119,8 @@
     <string name="mcp_tools_category_device_settings">Device Settings</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (files anywhere in the phone's shared storage by path, the gallery, printing and casting) -->
     <string name="mcp_tools_category_storage_media">Storage &amp; Media</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (notifications and reminders the agent posts, the clock app's alarms and timers, tool calls scheduled for later) -->
+    <string name="mcp_tools_category_reminders">Reminders &amp; Scheduling</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -475,6 +477,38 @@
     <string name="mcp_tool_select_media_route">Select Media Output</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens Android's screen for casting to a TV -->
     <string name="mcp_tool_open_cast_settings">Open Cast Screen</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; posts a notification of this app on the phone -->
+    <string name="mcp_tool_post_notification">Post Notification</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; removes a notification the agent posted -->
+    <string name="mcp_tool_cancel_posted_notification">Cancel Posted Notification</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the notifications the agent posted -->
+    <string name="mcp_tool_list_posted_notifications">List Posted Notifications</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sets a reminder, a notification posted later -->
+    <string name="mcp_tool_create_reminder">Create Reminder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the reminders still waiting -->
+    <string name="mcp_tool_list_reminders">List Reminders</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; cancels a reminder -->
+    <string name="mcp_tool_cancel_reminder">Cancel Reminder</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sets an alarm in the clock app -->
+    <string name="mcp_tool_set_alarm">Set Alarm</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; starts a countdown timer in the clock app -->
+    <string name="mcp_tool_set_timer">Set Timer</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens the alarm list of the clock app -->
+    <string name="mcp_tool_show_alarms">Show Alarms</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; dismisses an alarm of the clock app -->
+    <string name="mcp_tool_dismiss_alarm">Dismiss Alarm</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; snoozes the alarm ringing now -->
+    <string name="mcp_tool_snooze_alarm">Snooze Alarm</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the next alarm clock set on the phone -->
+    <string name="mcp_tool_get_next_alarm">Get Next Alarm</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; schedules a call of another tool for later -->
+    <string name="mcp_tool_schedule_action">Schedule Action</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the actions scheduled for later -->
+    <string name="mcp_tool_list_scheduled_actions">List Scheduled Actions</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; cancels an action scheduled for later -->
+    <string name="mcp_tool_cancel_scheduled_action">Cancel Scheduled Action</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the result of an action run later -->
+    <string name="mcp_tool_get_scheduled_action_result">Get Scheduled Action Result</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->
@@ -2048,4 +2082,14 @@
     <string name="unlock_pin_clear">Remove PIN</string>
     <!-- Unlock PIN page: message shown when storing the PIN failed -->
     <string name="unlock_pin_save_failed">The PIN could not be stored</string>
+
+    <!-- Reminders and scheduling tools: the notification categories of what the agent posts -->
+    <!-- Android Settings, Notifications: name of the category of the silent notifications an AI agent posts on the phone through the app -->
+    <string name="notification_channel_agent_notifications_low_name">Agent notifications, silent</string>
+    <!-- Android Settings, Notifications: name of the category of the notifications an AI agent posts on the phone through the app, with sound -->
+    <string name="notification_channel_agent_notifications_default_name">Agent notifications</string>
+    <!-- Android Settings, Notifications: name of the category of the urgent notifications an AI agent posts on the phone through the app, with sound and a banner -->
+    <string name="notification_channel_agent_notifications_high_name">Agent notifications, urgent</string>
+    <!-- Android Settings, Notifications: description of the three Agent notifications categories -->
+    <string name="notification_channel_agent_notifications_description">Notifications and reminders an AI agent posted on this phone through the MCP server</string>
 </resources>
