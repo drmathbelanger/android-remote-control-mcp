@@ -77,7 +77,8 @@ private fun dtmfTool(context: TelephonyToolContext) =
             val digits = reader.requireString("digits")
             if (!DTMF_DIGITS.matches(digits)) ContactArgumentReader.invalid("digits", DTMF_RULE)
             val companion = context.deps.callCompanion
-            val inCall = companion.isConnected() || context.deps.inCallAudio.snapshot().mode in CALL_MODES
+            val audio = context.deps.inCallAudio
+            val inCall = companion.isConnected() || audio.snapshot().mode in CALL_MODES
             if (!inCall) telephonyFail(InCallAudioController.NO_CALL_MESSAGE)
             if (!companion.isConnected()) telephonyRefuse(dtmfDeniedMessage(companion.grantCommand, context.prefix))
             if (!markStarted()) telephonyNotStarted("The DTMF tones were cancelled before they were sent")
