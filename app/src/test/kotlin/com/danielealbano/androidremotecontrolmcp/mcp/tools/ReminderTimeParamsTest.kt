@@ -52,7 +52,7 @@ class ReminderTimeParamsTest {
             }
 
         val error = assertThrows<McpToolException.InvalidParams> { ReminderTimeParams.triggerAtMs(arguments, now, day) }
-        assertTrue(error.message!!.contains("not both"))
+        assertTrue(error.message.orEmpty().contains("not both"))
     }
 
     @Test
@@ -66,7 +66,7 @@ class ReminderTimeParamsTest {
         val arguments = buildJsonObject { put("at", "tomorrow at eight") }
 
         val error = assertThrows<McpToolException.InvalidParams> { ReminderTimeParams.triggerAtMs(arguments, now, day) }
-        assertTrue(error.message!!.contains("ISO-8601"))
+        assertTrue(error.message.orEmpty().contains("ISO-8601"))
     }
 
     @Test
@@ -74,7 +74,7 @@ class ReminderTimeParamsTest {
         val arguments = buildJsonObject { put("at", "2025-12-31T23:00:00Z") }
 
         val error = assertThrows<McpToolException.InvalidParams> { ReminderTimeParams.triggerAtMs(arguments, now, day) }
-        assertTrue(error.message!!.contains("future"))
+        assertTrue(error.message.orEmpty().contains("future"))
     }
 
     @Test
@@ -83,7 +83,15 @@ class ReminderTimeParamsTest {
 
         val error =
             assertThrows<McpToolException.InvalidParams> { ReminderTimeParams.triggerAtMs(arguments, now, 2 * day) }
-        assertTrue(error.message!!.contains("within 2 days"))
+        assertTrue(error.message.orEmpty().contains("within 2 days"))
+    }
+
+    @Test
+    fun `a date-time beyond what milliseconds hold is refused as out of range`() {
+        val arguments = buildJsonObject { put("at", "+999999999-12-31T00:00:00Z") }
+
+        val error = assertThrows<McpToolException.InvalidParams> { ReminderTimeParams.triggerAtMs(arguments, now, day) }
+        assertTrue(error.message.orEmpty().contains("out of range"))
     }
 
     @Test

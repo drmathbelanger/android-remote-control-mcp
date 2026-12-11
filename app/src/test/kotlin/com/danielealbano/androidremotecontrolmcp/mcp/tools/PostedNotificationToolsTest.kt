@@ -103,6 +103,18 @@ class PostedNotificationToolsTest {
         }
 
         @Test
+        fun `a file uri is refused`() {
+            val arguments =
+                buildJsonObject {
+                    put("title", "T")
+                    put("open_uri", "file:///sdcard/a.pdf")
+                }
+
+            val error = assertThrows<McpToolException.InvalidParams> { handler.execute(arguments) }
+            assertTrue(error.message.orEmpty().contains("file:"))
+        }
+
+        @Test
         fun `a non positive or too large id is refused`() {
             listOf(0L, 2_000_000L).forEach { id ->
                 val arguments =

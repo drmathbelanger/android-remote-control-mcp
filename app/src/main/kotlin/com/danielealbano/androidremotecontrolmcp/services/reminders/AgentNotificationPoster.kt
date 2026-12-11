@@ -1,5 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.services.reminders
 
+/** The highest id of a notification of the agent; the ids the app picks wrap around to 1 after it. */
+const val MAX_AGENT_NOTIFICATION_ID = 1_000_000
+
 /** A notification the agent posted that is still showing. */
 data class PostedNotification(
     val id: Int,

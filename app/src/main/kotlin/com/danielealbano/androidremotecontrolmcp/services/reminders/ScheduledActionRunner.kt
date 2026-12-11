@@ -41,6 +41,10 @@ private const val NOT_REGISTERED_TEXT =
     "Not run: the running MCP server has no such tool (it is turned off, or the permission it needs is missing)."
 private const val TIMEOUT_TEXT = "The tool did not end within 5 minutes and was stopped."
 private const val STOPPED_TEXT = "Android stopped the run before the tool ended; it is not run again."
+private const val NOT_STARTED_TEXT = "Not run: the run stopped before the tool started; it is not run again."
+
+/** How early a run request may come before the action's time (an alarm never fires early; this covers clock skew). */
+private const val EARLY_TOLERANCE_MS = 60 * 1000L
 
 /**
  * Runs a due scheduled action, at most once: it claims the action first, then checks, at the time of the run, that it
@@ -57,25 +61,43 @@ class ScheduledActionRunner
         private val settingsRepository: SettingsRepository,
         private val clock: ReminderClock,
     ) {
-        /** Runs the action [id] if it is still waiting; nothing when it already ran, was cancelled, or is unknown. */
+        /**
+         * Runs the action [id] if it is due and still waiting; nothing when it is not due yet (a stale run request), or
+         * already ran, was cancelled, or is unknown.
+         */
         suspend fun runDue(id: Long) {
-            val action = repository.claim(id) ?: return
-            var settled = false
+            val due = repository.get(id)?.takeIf { clock.nowMs() >= it.runAtMs - EARLY_TOLERANCE_MS } ?: return
+            // The claim is saved whatever happens to this run, so an action never stays running in a live process
+            val action = withContext(NonCancellable) { repository.claim(due.id) } ?: return
+            val run = Run()
             try {
-                repository.finish(id, outcomeOf(action))
-                settled = true
+                repository.finish(id, outcomeOf(action, run))
+                run.settled = true
             } finally {
-                if (!settled) withContext(NonCancellable) { repository.finish(id, STOPPED_OUTCOME) }
+                if (!run.settled) {
+                    withContext(NonCancellable) {
+                        repository.finish(id, if (run.toolStarted) STOPPED_OUTCOME else NOT_STARTED_OUTCOME)
+                    }
+                }
             }
         }
 
-        private suspend fun outcomeOf(action: ScheduledAction): ScheduledActionOutcome {
+        // Where one run is: whether its tool started, and whether its outcome is saved
+        private class Run {
+            var toolStarted = false
+            var settled = false
+        }
+
+        private suspend fun outcomeOf(
+            action: ScheduledAction,
+            run: Run,
+        ): ScheduledActionOutcome {
             val skipReason = skipReasonOf(action)
             val handler = directory.handlerOf(action.toolName)
             return when {
                 skipReason != null -> skipped(skipReason)
                 handler == null -> skipped(NOT_REGISTERED_TEXT)
-                else -> call(handler, action)
+                else -> call(handler, action, run)
             }
         }
 
@@ -91,8 +113,10 @@ class ScheduledActionRunner
         private suspend fun call(
             handler: ScheduledToolHandler,
             action: ScheduledAction,
+            run: Run,
         ): ScheduledActionOutcome {
             val request = CallToolRequest(CallToolRequestParams(directory.prefixed(action.toolName), action.arguments))
+            run.toolStarted = true
             val called =
                 withTimeoutOrNull(SCHEDULED_ACTION_RUN_TIMEOUT_MS) {
                     // A cancellation of this run (its timeout, or Android stopping it) ends it; any other is a failure
@@ -110,6 +134,7 @@ class ScheduledActionRunner
 
         private companion object {
             val STOPPED_OUTCOME = ScheduledActionOutcome(ScheduledActionStatus.INTERRUPTED, errorResult(STOPPED_TEXT))
+            val NOT_STARTED_OUTCOME = skipped(NOT_STARTED_TEXT)
 
             fun errorResult(text: String) = ScheduledActionResult(isError = true, text = text)
 

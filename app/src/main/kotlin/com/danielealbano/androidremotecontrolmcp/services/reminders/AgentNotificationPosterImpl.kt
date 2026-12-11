@@ -11,13 +11,16 @@ import android.service.notification.StatusBarNotification
 import androidx.annotation.StringRes
 import com.danielealbano.androidremotecontrolmcp.R
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /** The tag of every notification the agent posts, which keeps them apart from the app's own notifications. */
 private const val AGENT_NOTIFICATION_TAG = "mcp_agent_notification"
 private const val CHANNEL_PREFIX = "agent_notifications_"
 
 /** [AgentNotificationPoster] on [NotificationManager], with one notification category per importance. */
+@Singleton
 class AgentNotificationPosterImpl
     @Inject
     constructor(
@@ -25,6 +28,9 @@ class AgentNotificationPosterImpl
     ) : AgentNotificationPoster {
         private val manager: NotificationManager
             get() = context.getSystemService(NotificationManager::class.java)
+
+        // The last id picked, so two posts in a row never get the same id while Android has not listed the first yet
+        private val lastId = AtomicInteger(0)
 
         override fun unavailableReason(importance: NotificationImportance): String? {
             ensureChannels()
@@ -84,7 +90,10 @@ class AgentNotificationPosterImpl
         private fun agentNotifications(): List<StatusBarNotification> =
             manager.activeNotifications.filter { it.tag == AGENT_NOTIFICATION_TAG }
 
-        private fun nextId(): Int = (agentNotifications().maxOfOrNull { it.id } ?: 0) + 1
+        private fun nextId(): Int {
+            val showing = agentNotifications().maxOfOrNull { it.id } ?: 0
+            return lastId.updateAndGet { last -> maxOf(last, showing) % MAX_AGENT_NOTIFICATION_ID + 1 }
+        }
 
         private fun StatusBarNotification.toPosted(): PostedNotification {
             val extras = notification.extras

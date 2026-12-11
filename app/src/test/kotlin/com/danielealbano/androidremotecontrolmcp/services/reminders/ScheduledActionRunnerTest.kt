@@ -204,6 +204,42 @@ class ScheduledActionRunnerTest {
         }
 
     @Test
+    fun `a run request before the action's time does nothing and leaves it pending`() =
+        runTest {
+            attach { text("ok") }
+            val id = requireNotNull(repository.add("tap", buildJsonObject {}, now + 10 * 60 * 1000L, true)).id
+
+            runner.runDue(id)
+
+            assertTrue(calls.isEmpty())
+            assertEquals(ScheduledActionStatus.PENDING, repository.get(id)?.status)
+        }
+
+    @Test
+    fun `a run stopped before its tool starts is skipped, never pending`() =
+        runTest {
+            attach { text("ok") }
+            val waiting = CompletableDeferred<Unit>()
+            val blockingState =
+                object : McpServerState {
+                    override suspend fun awaitRunning(timeoutMs: Long): Boolean {
+                        waiting.complete(Unit)
+                        awaitCancellation()
+                    }
+                }
+            val blockingRunner = ScheduledActionRunner(repository, directory, blockingState, settings, clock)
+            val id = scheduled()
+
+            val run = launch { blockingRunner.runDue(id) }
+            waiting.await()
+            run.cancel()
+            run.join()
+
+            assertTrue(calls.isEmpty())
+            assertEquals(ScheduledActionStatus.SKIPPED, repository.get(id)?.status)
+        }
+
+    @Test
     fun `a cancelled action does not run`() =
         runTest {
             attach { text("ok") }

@@ -10,6 +10,7 @@ import java.time.format.DateTimeParseException
 
 private const val MILLIS_PER_SECOND = 1000L
 private const val MILLIS_PER_DAY = 24 * 60 * 60 * 1000L
+private const val OUT_OF_RANGE = "'at' is out of range"
 
 // Larger delays would overflow once in milliseconds; the limit of each tool is far below anyway
 private const val MAX_DELAY_SECONDS = Long.MAX_VALUE / (2 * MILLIS_PER_SECOND)
@@ -58,6 +59,8 @@ internal object ReminderTimeParams {
             OffsetDateTime.parse(text).toInstant().toEpochMilli()
         } catch (_: DateTimeParseException) {
             localMillisOf(text)
+        } catch (_: ArithmeticException) {
+            invalid(OUT_OF_RANGE)
         }
 
     // A date-time without an offset is a wall-clock time in the phone's time zone
@@ -70,6 +73,8 @@ internal object ReminderTimeParams {
                 .toEpochMilli()
         } catch (_: DateTimeException) {
             invalid("'$PARAM_AT' must be an ISO-8601 date-time, YYYY-MM-DDThh:mm:ss with or without an offset")
+        } catch (_: ArithmeticException) {
+            invalid(OUT_OF_RANGE)
         }
 
     private fun positive(seconds: Long): Long =

@@ -4,6 +4,7 @@ import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -42,7 +43,11 @@ class JsonStateFile<T>(
         val directory = checkNotNull(file.absoluteFile.parentFile) { "No directory for ${file.name}" }
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create ${directory.name}")
         val temporary = File(directory, "${file.name}.tmp")
-        temporary.writeText(STATE_JSON.encodeToString(serializer, value))
+        // Flushed to the disk before the move, so a power loss leaves the old file or the new one, never a torn one
+        FileOutputStream(temporary).use { stream ->
+            stream.write(STATE_JSON.encodeToString(serializer, value).toByteArray(Charsets.UTF_8))
+            stream.fd.sync()
+        }
         Files.move(
             temporary.toPath(),
             file.toPath(),

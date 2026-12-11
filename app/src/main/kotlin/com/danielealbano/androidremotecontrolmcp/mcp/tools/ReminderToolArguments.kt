@@ -15,6 +15,7 @@ private const val MAX_TITLE_CHARS = 250
 private const val MAX_TEXT_CHARS = 4000
 private const val MAX_URI_CHARS = 2000
 private val URI_SHAPE = Regex("^[A-Za-z][A-Za-z0-9+.-]*:\\S+$")
+private const val FILE_SCHEME = "file:"
 
 /** The arguments the reminders and scheduling tools share, and the schema entries that describe them. */
 internal object ReminderToolArguments {
@@ -64,11 +65,20 @@ internal object ReminderToolArguments {
         return NotificationImportance.of(name) ?: invalid("'$PARAM_IMPORTANCE' must be one of: $names")
     }
 
+    // A file: URI cannot be handed to another app (Android throws FileUriExposedException)
     private fun uriOf(text: String): String =
-        if (text.length <= MAX_URI_CHARS && URI_SHAPE.matches(text)) {
-            text
-        } else {
-            invalid("'$PARAM_OPEN_URI' must be an absolute URI with a scheme, up to $MAX_URI_CHARS characters")
+        when {
+            text.length > MAX_URI_CHARS || !URI_SHAPE.matches(text) -> {
+                invalid("'$PARAM_OPEN_URI' must be an absolute URI with a scheme, up to $MAX_URI_CHARS characters")
+            }
+
+            text.startsWith(FILE_SCHEME, ignoreCase = true) -> {
+                invalid("'$PARAM_OPEN_URI' cannot be a file: URI, which Android refuses to hand to another app")
+            }
+
+            else -> {
+                text
+            }
         }
 
     private fun invalid(message: String): Nothing = throw McpToolException.InvalidParams(message)

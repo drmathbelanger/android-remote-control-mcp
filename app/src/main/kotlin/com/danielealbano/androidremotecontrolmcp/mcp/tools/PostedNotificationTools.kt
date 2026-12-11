@@ -5,15 +5,13 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReminderToolArguments
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReminderToolArguments.PARAM_TITLE
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
 import com.danielealbano.androidremotecontrolmcp.services.reminders.AgentNotificationPoster
+import com.danielealbano.androidremotecontrolmcp.services.reminders.MAX_AGENT_NOTIFICATION_ID
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-// The id the agent may give a notification: positive, and small enough for Android's int ids
-private const val MAX_NOTIFICATION_ID = 1_000_000L
 
 /**
  * MCP tool handler for `post_notification`: posts a notification of this app on the phone, in the notification
@@ -125,8 +123,8 @@ class ListPostedNotificationsHandler(
 
 private fun notificationIdOf(arguments: JsonObject?): Int {
     val id = ReminderToolArguments.idOf(arguments)
-    if (id > MAX_NOTIFICATION_ID) {
-        throw McpToolException.InvalidParams("'$PARAM_ID' must be at most $MAX_NOTIFICATION_ID")
+    if (id > MAX_AGENT_NOTIFICATION_ID) {
+        throw McpToolException.InvalidParams("'$PARAM_ID' must be at most $MAX_AGENT_NOTIFICATION_ID")
     }
     return id.toInt()
 }
