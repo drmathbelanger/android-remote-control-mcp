@@ -113,8 +113,10 @@ class ScheduledActionRunner
 
             fun errorResult(text: String) = ScheduledActionResult(isError = true, text = text)
 
-            fun skipped(text: String) =
-                ScheduledActionOutcome(ScheduledActionStatus.SKIPPED, ScheduledActionResult(false, text))
+            fun skipped(text: String): ScheduledActionOutcome {
+                val result = ScheduledActionResult(isError = false, text = text)
+                return ScheduledActionOutcome(ScheduledActionStatus.SKIPPED, result)
+            }
 
             // A thrown tool error carries the message the SDK would have answered a client with
             fun failedWith(cause: Throwable?) =

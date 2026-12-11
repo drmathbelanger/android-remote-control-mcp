@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.services.reminders.PostedNotifi
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -30,8 +31,7 @@ class PostedNotificationToolsTest {
     private val poster = mockk<AgentNotificationPoster>(relaxed = true)
     private val substitutor = PlaceholderSubstitutor(PseudonymStore())
 
-    private fun textOf(result: io.modelcontextprotocol.kotlin.sdk.types.CallToolResult) =
-        (result.content.single() as TextContent).text
+    private fun textOf(result: CallToolResult) = (result.content.single() as TextContent).text
 
     @Nested
     @DisplayName("post_notification")

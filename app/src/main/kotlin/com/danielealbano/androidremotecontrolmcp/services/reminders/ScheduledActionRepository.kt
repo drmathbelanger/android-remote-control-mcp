@@ -84,8 +84,10 @@ class ScheduledActionRepositoryImpl
                 }
             }
 
-        override suspend fun all(): List<ScheduledAction> =
-            update { state -> state to state.actions.sortedByDescending { it.runAtMs } }
+        override suspend fun all(): List<ScheduledAction> {
+            val actions = update { it to it.actions }
+            return actions.sortedByDescending { it.runAtMs }
+        }
 
         override suspend fun get(id: Long): ScheduledAction? = update { state -> state to state.find(id) }
 

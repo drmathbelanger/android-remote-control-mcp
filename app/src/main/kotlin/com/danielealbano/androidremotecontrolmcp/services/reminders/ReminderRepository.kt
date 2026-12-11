@@ -51,8 +51,7 @@ class ReminderRepositoryImpl
                 }
             }
 
-        override suspend fun all(): List<Reminder> =
-            update { state -> state to state.reminders.sortedBy { it.triggerAtMs } }
+        override suspend fun all(): List<Reminder> = update { it to it.reminders.sortedBy { r -> r.triggerAtMs } }
 
         override suspend fun remove(id: Long): Reminder? =
             update { state ->

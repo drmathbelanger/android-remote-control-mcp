@@ -181,8 +181,9 @@ class LoggedToolRegistrar internal constructor(
      * The handler of the tool registered as [toolName] (un-prefixed), wrapped in the same TOOL_CALL logging as a
      * client's call; null when no tool of that name was registered (unknown, or turned off in Settings, MCP Tools).
      */
-    fun registeredHandler(toolName: String): (suspend (CallToolRequest) -> CallToolResult)? =
-        registeredHandlers[toolName]
+    fun registeredHandler(toolName: String): (suspend (CallToolRequest) -> CallToolResult)? {
+        return registeredHandlers[toolName]
+    }
 
     /**
      * [Server.addTool] with per-call TOOL_CALL logging, cancellable by `notifications/cancelled` (see

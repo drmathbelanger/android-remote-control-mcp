@@ -62,8 +62,11 @@ class ScheduledActionRunnerTest {
 
     private fun text(value: String) = CallToolResult(content = listOf(TextContent(text = value)))
 
-    private fun configWith(permissions: ToolPermissionsConfig): ServerConfig =
-        mockk { every { toolPermissionsConfig } returns permissions }
+    private fun configWith(permissions: ToolPermissionsConfig): ServerConfig {
+        val config = mockk<ServerConfig>()
+        every { config.toolPermissionsConfig } returns permissions
+        return config
+    }
 
     @Test
     fun `a due action calls the tool's handler once and keeps its result`() =

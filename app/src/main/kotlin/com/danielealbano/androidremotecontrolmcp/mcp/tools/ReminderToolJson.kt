@@ -16,8 +16,10 @@ private const val MILLIS_PER_SECOND = 1000L
 /** The JSON the reminders and scheduling tools answer with; times in the phone's time zone, with their offset. */
 internal object ReminderToolJson {
     /** [epochMs] as an ISO-8601 date-time with offset, in the phone's time zone. */
-    fun timeOf(epochMs: Long): String =
-        OffsetDateTime.ofInstant(Instant.ofEpochMilli(epochMs), ZoneId.systemDefault()).toString()
+    fun timeOf(epochMs: Long): String {
+        val instant = Instant.ofEpochMilli(epochMs)
+        return OffsetDateTime.ofInstant(instant, ZoneId.systemDefault()).toString()
+    }
 
     fun postedNotification(notification: PostedNotification): JsonObject =
         buildJsonObject {
