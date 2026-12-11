@@ -99,24 +99,30 @@ class ScreenRecordingSession
                 pending.also { pending = null }
             }
 
-        /** The recording runs at [width] x [height]; [stop] ends it. */
+        /**
+         * The recording runs at [width] x [height]; [stop] ends it. False, and nothing changes, when the request was
+         * cancelled meanwhile (it is no longer waiting for consent): the caller then stops what it started.
+         */
         fun recording(
             width: Int,
             height: Int,
             startedAtElapsedMs: Long,
             stop: () -> Unit,
-        ) {
+        ): Boolean =
             synchronized(lock) {
-                stopAction = stop
-                mutableStatus.value =
-                    mutableStatus.value.copy(
-                        state = ScreenRecordingState.RECORDING,
-                        width = width,
-                        height = height,
-                        startedAtElapsedMs = startedAtElapsedMs,
-                    )
+                val waiting = status.value.state == ScreenRecordingState.AWAITING_CONSENT
+                if (waiting) {
+                    stopAction = stop
+                    mutableStatus.value =
+                        mutableStatus.value.copy(
+                            state = ScreenRecordingState.RECORDING,
+                            width = width,
+                            height = height,
+                            startedAtElapsedMs = startedAtElapsedMs,
+                        )
+                }
+                waiting
             }
-        }
 
         /** The recording ended after [durationMs] in a file of [sizeBytes] (null when unknown). */
         fun finished(

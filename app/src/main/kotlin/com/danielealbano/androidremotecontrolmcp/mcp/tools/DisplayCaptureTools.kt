@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.display.ScreenRecordingRequest
@@ -84,12 +85,13 @@ class SaveScreenshotHandler(
         val captured = capture.screenCaptureProvider.captureScreenshotBitmap(null, null)
         val bitmap =
             captured.getOrElse { throw McpToolException.ActionFailed("Screenshot capture failed: ${it.message}", it) }
-        val masked = capture.privacyMasker.mask(bitmap)
+        var masked: Bitmap? = null
         try {
-            val bytes = capture.screenshotWriter.write(locationId, path, masked, format, quality)
-            return McpToolUtils.textResult("Screenshot saved: $path (${masked.width}x${masked.height}, $bytes bytes)")
+            val toWrite = capture.privacyMasker.mask(bitmap).also { masked = it }
+            val bytes = capture.screenshotWriter.write(locationId, path, toWrite, format, quality)
+            return McpToolUtils.textResult("Screenshot saved: $path (${toWrite.width}x${toWrite.height}, $bytes bytes)")
         } finally {
-            if (masked !== bitmap) masked.recycle()
+            masked?.takeIf { it !== bitmap }?.recycle()
             bitmap.recycle()
         }
     }

@@ -69,6 +69,11 @@ class ScreenRecordingService : Service() {
         super.onDestroy()
     }
 
+    /**
+     * Starts recording, or fails the session without letting anything escape: [MediaRecorder] reports an encoder that
+     * refuses the size or the format with a bare RuntimeException, hence the generic catch.
+     */
+    @Suppress("TooGenericExceptionCaught")
     private fun start(
         pending: PendingScreenRecording,
         resultCode: Int,
@@ -78,10 +83,8 @@ class ScreenRecordingService : Service() {
             synchronized(lock) { startLocked(pending, resultCode, data) }
         } catch (e: IOException) {
             failStart("The output file could not be opened or the recorder prepared: ${e.message}", e)
-        } catch (e: IllegalStateException) {
-            failStart("The recorder could not start: ${e.message}", e)
-        } catch (e: SecurityException) {
-            failStart("Android refused the screen capture: ${e.message}", e)
+        } catch (e: RuntimeException) {
+            failStart("The screen recording could not start: ${e.message}", e)
         }
     }
 
@@ -116,7 +119,9 @@ class ScreenRecordingService : Service() {
             )
         mediaRecorder.start()
         startedAt = SystemClock.elapsedRealtime()
-        session.recording(size.width, size.height, startedAt) { finishRecording() }
+        check(session.recording(size.width, size.height, startedAt) { finishRecording() }) {
+            "it was cancelled before Android's consent arrived"
+        }
     }
 
     private fun failStart(
@@ -145,10 +150,10 @@ class ScreenRecordingService : Service() {
 
     private fun releaseAll() {
         synchronized(lock) {
-            recorder?.release()
-            recorder = null
             virtualDisplay?.release()
             virtualDisplay = null
+            recorder?.release()
+            recorder = null
             projection?.stop()
             projection = null
             try {

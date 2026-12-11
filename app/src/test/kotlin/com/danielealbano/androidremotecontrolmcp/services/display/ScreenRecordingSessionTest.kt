@@ -27,7 +27,7 @@ class ScreenRecordingSessionTest {
         assertNull(session.takePending())
 
         var stops = 0
-        session.recording(720, 1600, 10L) { stops++ }
+        assertTrue(session.recording(720, 1600, 10L) { stops++ })
         assertEquals(ScreenRecordingState.RECORDING, session.status.value.state)
         assertTrue(session.requestStop())
         assertEquals(1, stops)
@@ -44,6 +44,16 @@ class ScreenRecordingSessionTest {
 
         assertTrue(session.isBusy())
         assertFalse(session.begin(request, uri))
+    }
+
+    @Test
+    fun `refuses to record a request cancelled while waiting for consent`() {
+        session.begin(request, uri)
+        session.takePending()
+        session.failed("Cancelled before consent")
+
+        assertFalse(session.recording(720, 1600, 10L) {})
+        assertEquals(ScreenRecordingState.FAILED, session.status.value.state)
     }
 
     @Test

@@ -39,9 +39,10 @@ internal fun openRecordingOutput(
 
 /**
  * A prepared H.264/MP4 [MediaRecorder] fed by a surface, writing to [fd], stopping by itself after
- * [maxDurationSeconds] (then calling [onMaxDuration]).
+ * [maxDurationSeconds] (then calling [onMaxDuration]). A recorder that cannot be prepared is released before the
+ * exception goes up.
  *
- * @throws IOException or IllegalStateException when the recorder cannot be prepared.
+ * @throws IOException or a RuntimeException when the recorder cannot be configured or prepared.
  */
 internal fun newScreenRecorder(
     context: Context,
@@ -49,21 +50,28 @@ internal fun newScreenRecorder(
     maxDurationSeconds: Int,
     fd: ParcelFileDescriptor,
     onMaxDuration: () -> Unit,
-): MediaRecorder =
-    MediaRecorder(context).apply {
-        setVideoSource(MediaRecorder.VideoSource.SURFACE)
-        setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        setVideoEncoder(MediaRecorder.VideoEncoder.H264)
-        setVideoSize(size.width, size.height)
-        setVideoFrameRate(ScreenRecordingSizing.FRAME_RATE)
-        setVideoEncodingBitRate(ScreenRecordingSizing.bitRate(size))
-        setMaxDuration(maxDurationSeconds * MILLIS_PER_SECOND)
-        setOutputFile(fd.fileDescriptor)
-        setOnInfoListener { _, what, _ ->
+): MediaRecorder {
+    val recorder = MediaRecorder(context)
+    var prepared = false
+    try {
+        recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE)
+        recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+        recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
+        recorder.setVideoSize(size.width, size.height)
+        recorder.setVideoFrameRate(ScreenRecordingSizing.FRAME_RATE)
+        recorder.setVideoEncodingBitRate(ScreenRecordingSizing.bitRate(size))
+        recorder.setMaxDuration(maxDurationSeconds * MILLIS_PER_SECOND)
+        recorder.setOutputFile(fd.fileDescriptor)
+        recorder.setOnInfoListener { _, what, _ ->
             if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) onMaxDuration()
         }
-        prepare()
+        recorder.prepare()
+        prepared = true
+    } finally {
+        if (!prepared) recorder.release()
     }
+    return recorder
+}
 
 /**
  * Stops and releases [recorder]; false when it had recorded nothing (the file is then not playable).

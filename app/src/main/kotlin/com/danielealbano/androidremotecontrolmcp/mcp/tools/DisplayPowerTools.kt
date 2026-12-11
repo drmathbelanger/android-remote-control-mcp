@@ -59,8 +59,9 @@ class WakeScreenHandler(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * MCP tool handler for `sleep_screen`: turns the screen off with the elevated sleep key. Without an elevated shell
- * it locks the screen through accessibility instead (which also turns it off on most devices) and says so, unless
+ * MCP tool handler for `sleep_screen`: turns the screen off with the elevated sleep key. When the elevated shell
+ * refuses (no backend, elevation off, blocklisted, or the approval denied: the runner does not tell them apart) it
+ * locks the screen through accessibility instead (which also turns it off on most devices) and says why, unless
  * `lock_if_no_elevation` is false.
  */
 class SleepScreenHandler(
@@ -91,8 +92,8 @@ class SleepScreenHandler(
         registrar.addTool(
             TOOL_NAME,
             "$toolNamePrefix$TOOL_NAME",
-            "Turns the screen off (elevated shell). Without elevation, locks the screen instead unless " +
-                "$PARAM_LOCK_FALLBACK is false.",
+            "Turns the screen off (elevated shell). If elevation is unavailable or refused, locks the screen " +
+                "instead unless $PARAM_LOCK_FALLBACK is false.",
             ToolSchema(
                 properties =
                     buildJsonObject {
