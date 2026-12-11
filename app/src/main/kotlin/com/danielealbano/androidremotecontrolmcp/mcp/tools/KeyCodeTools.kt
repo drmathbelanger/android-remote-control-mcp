@@ -83,12 +83,8 @@ class PressKeyCodeHandler(
         longPress: Boolean,
         presses: Int,
     ): CallToolResult {
-        val command =
-            buildString {
-                append("input keyevent")
-                if (longPress) append(" --longpress")
-                repeat(presses) { append(' ').append(key.code) }
-            }
+        val flag = if (longPress) " --longpress" else ""
+        val command = "input keyevent$flag ${List(presses) { key.code }.joinToString(" ")}"
         val pressed = "${if (longPress) "Long-pressed" else "Pressed"} ${key.name}${timesText(presses)}"
         val result = elevated.run(command, "$pressed as the agent asked")
         return if (result.exitCode == 0) {
