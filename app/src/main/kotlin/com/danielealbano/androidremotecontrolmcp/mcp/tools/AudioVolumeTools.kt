@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.audio.AudioController
 import com.danielealbano.androidremotecontrolmcp.services.audio.AudioStream
 import com.danielealbano.androidremotecontrolmcp.services.audio.DndMode
@@ -28,10 +29,15 @@ class GetAudioStateHandler
     @Inject
     constructor(
         private val audio: AudioController,
+        private val privacyToolGate: PrivacyToolGate,
     ) {
         @Suppress("UnusedParameter")
-        suspend fun execute(arguments: JsonObject?): CallToolResult =
-            McpToolUtils.untrustedTextResult(AudioToolJson.audioState(audio.state()).toString())
+        suspend fun execute(arguments: JsonObject?): CallToolResult {
+            val state = audio.state()
+            val names = privacyToolGate.texts(state.outputs.map { it.name to "audio_device_name" })
+            val outputs = state.outputs.zip(names) { output, name -> output.copy(name = name) }
+            return McpToolUtils.untrustedTextResult(AudioToolJson.audioState(state.copy(outputs = outputs)).toString())
+        }
 
         fun register(
             registrar: LoggedToolRegistrar,

@@ -205,6 +205,17 @@ class AudioSpeechToolsTest {
             }
 
         @Test
+        fun `matches a language by whole subtags only`() =
+            runTest {
+                coEvery { speech.voices() } returns
+                    voices.copy(voices = voices.voices + TtsVoice("fil-ph-1", "fil-PH", 300, 300, false, true))
+
+                val json = ListTtsVoicesHandler(speech).execute(buildJsonObject { put("language", "fi") }).audioText()
+
+                assertEquals(0, json.audioJson()["total"]?.jsonPrimitive?.int)
+            }
+
+        @Test
         fun `refuses a limit out of range`() =
             runTest {
                 assertThrows<McpToolException.InvalidParams> {

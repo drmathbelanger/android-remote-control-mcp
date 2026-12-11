@@ -16,7 +16,7 @@ private fun audioToolEntries(
     val audio = deps.audioController
     val sessions = deps.sessions
     return listOf(
-        GetAudioStateHandler.TOOL_NAME to GetAudioStateHandler(audio)::register,
+        GetAudioStateHandler.TOOL_NAME to GetAudioStateHandler(audio, privacy.privacyToolGate)::register,
         SetVolumeHandler.TOOL_NAME to SetVolumeHandler(audio)::register,
         AdjustVolumeHandler.TOOL_NAME to AdjustVolumeHandler(audio)::register,
         SetRingerModeHandler.TOOL_NAME to SetRingerModeHandler(audio)::register,

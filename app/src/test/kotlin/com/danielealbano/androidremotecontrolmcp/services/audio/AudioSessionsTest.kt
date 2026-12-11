@@ -5,7 +5,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -18,7 +18,8 @@ class AudioSessionsTest {
     private val recorder = mockk<AudioRecorder>(relaxed = true)
     private val vibration = mockk<VibrationController>(relaxed = true)
     private val sessions = AudioSessions(player, speech, recorder, vibration)
-    private val running = mockk<ServerStatus.Running>()
+    private val running =
+        ServerStatus.Running(port = 8080, bindingAddress = "127.0.0.1", oauthEnabled = false, publicUrlOverride = "")
 
     private fun verifyReleased(times: Int) {
         verify(exactly = times) { player.stop() }
@@ -32,13 +33,13 @@ class AudioSessionsTest {
         runTest {
             val status = MutableStateFlow<ServerStatus>(ServerStatus.Starting)
             sessions.watchServerIn(status, backgroundScope)
-            advanceUntilIdle()
+            runCurrent()
             status.value = running
-            advanceUntilIdle()
+            runCurrent()
             verifyReleased(0)
 
             status.value = ServerStatus.Stopping
-            advanceUntilIdle()
+            runCurrent()
 
             verifyReleased(1)
         }
@@ -48,7 +49,7 @@ class AudioSessionsTest {
         runTest {
             val status = MutableStateFlow<ServerStatus>(ServerStatus.Stopped)
             sessions.watchServerIn(status, backgroundScope)
-            advanceUntilIdle()
+            runCurrent()
 
             verifyReleased(0)
         }
@@ -60,14 +61,14 @@ class AudioSessionsTest {
             val second = MutableStateFlow<ServerStatus>(running)
             sessions.watchServerIn(first, backgroundScope)
             sessions.watchServerIn(second, backgroundScope)
-            advanceUntilIdle()
+            runCurrent()
 
             first.value = ServerStatus.Stopped
-            advanceUntilIdle()
+            runCurrent()
             verifyReleased(0)
 
             second.value = ServerStatus.Stopped
-            advanceUntilIdle()
+            runCurrent()
             verifyReleased(1)
         }
 }

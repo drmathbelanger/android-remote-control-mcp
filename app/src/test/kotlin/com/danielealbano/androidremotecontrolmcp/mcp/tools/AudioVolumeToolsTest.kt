@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.services.audio.DndState
 import com.danielealbano.androidremotecontrolmcp.services.audio.RingerMode
 import com.danielealbano.androidremotecontrolmcp.services.audio.StreamVolume
 import com.danielealbano.androidremotecontrolmcp.services.audio.VolumeDirection
+import com.danielealbano.androidremotecontrolmcp.testutil.PrivacyToolTestDoubles
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-
 
 @DisplayName("Audio volume tools")
 class AudioVolumeToolsTest {
@@ -57,7 +57,9 @@ class AudioVolumeToolsTest {
                         outputs = listOf(AudioOutput("bluetooth_a2dp", "Headset")),
                     )
 
-                val text = GetAudioStateHandler(audio).execute(null).audioText()
+                val handler = GetAudioStateHandler(audio, PrivacyToolTestDoubles.passthroughGate())
+
+                val text = handler.execute(null).audioText()
 
                 assertTrue(text.startsWith(McpToolUtils.UNTRUSTED_CONTENT_WARNING))
                 val json = text.audioJson()
@@ -75,7 +77,9 @@ class AudioVolumeToolsTest {
                 every { audio.state() } returns
                     AudioState(emptyList(), null, DndState(null, false), false, "unknown", true, emptyList())
 
-                val json = GetAudioStateHandler(audio).execute(null).audioText().audioJson()
+                val handler = GetAudioStateHandler(audio, PrivacyToolTestDoubles.passthroughGate())
+
+                val json = handler.execute(null).audioText().audioJson()
 
                 assertEquals("unknown", json["ringer_mode"]?.jsonPrimitive?.content)
                 assertEquals("unknown", json["do_not_disturb"]?.jsonPrimitive?.content)

@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.longOrNull
 import javax.inject.Inject
 
 private const val MAX_STEP_MS = 10_000L
@@ -18,13 +17,19 @@ private const val MAX_PATTERN_MS = 60_000L
 private const val MAX_PATTERN_STEPS = 64
 private const val MAX_AMPLITUDE = 255L
 
+/** This number as a Long when it is an integer (100 or 100.0), else null. */
+private fun JsonPrimitive.integer(): Long? {
+    val number = content.toDoubleOrNull() ?: return null
+    return number.toLong().takeIf { it.toDouble() == number }
+}
+
 /** The optional array of integers [name], or null when absent. */
 private fun optionalLongArray(
     arguments: JsonObject?,
     name: String,
 ): List<Long>? {
     val element = arguments?.get(name) ?: return null
-    val values = (element as? JsonArray)?.map { (it as? JsonPrimitive)?.takeUnless { p -> p.isString }?.longOrNull }
+    val values = (element as? JsonArray)?.map { (it as? JsonPrimitive)?.takeUnless { p -> p.isString }?.integer() }
     if (values == null || values.any { it == null }) {
         throw McpToolException.InvalidParams("Parameter '$name' must be an array of integers")
     }

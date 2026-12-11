@@ -139,7 +139,12 @@ class ListTtsVoicesHandler
             val limit = McpToolUtils.optionalLong(arguments, "limit", DEFAULT_LIMIT)
             AudioArguments.requireInRange(limit, "limit", 1L..MAX_LIMIT)
             val all = speech.voices()
-            val matching = all.voices.filter { it.locale.startsWith(language, ignoreCase = true) }
+            val matching =
+                all.voices.filter {
+                    language.isEmpty() ||
+                        it.locale.equals(language, ignoreCase = true) ||
+                        it.locale.startsWith("$language-", ignoreCase = true)
+                }
             val json = AudioToolJson.voices(all.engine, all.defaultVoice, matching.take(limit.toInt()), matching.size)
             return McpToolUtils.untrustedTextResult(json.toString())
         }

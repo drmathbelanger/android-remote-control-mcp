@@ -65,6 +65,7 @@ class AudioMediaSessionToolsTest {
                 assertEquals("com.example.player", session["package_name"]?.jsonPrimitive?.content)
                 assertEquals("Song", session["title"]?.jsonPrimitive?.content)
                 assertEquals("Album", session["album"]?.jsonPrimitive?.content)
+                assertEquals("Player", session["app_label"]?.jsonPrimitive?.content)
                 assertEquals("seek_to", session["actions"]!!.jsonArray[2].jsonPrimitive.content)
             }
 
@@ -84,6 +85,7 @@ class AudioMediaSessionToolsTest {
                 assertEquals("[media_title]", session["title"]?.jsonPrimitive?.content)
                 assertEquals("[media_artist]", session["artist"]?.jsonPrimitive?.content)
                 assertEquals("[media_album]", session["album"]?.jsonPrimitive?.content)
+                assertEquals("[media_app]", session["app_label"]?.jsonPrimitive?.content)
             }
 
         @Test

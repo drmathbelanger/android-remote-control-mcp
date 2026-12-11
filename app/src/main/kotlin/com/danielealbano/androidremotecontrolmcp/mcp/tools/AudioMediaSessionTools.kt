@@ -31,6 +31,7 @@ class ListMediaSessionsHandler
                             session.title to "media_title",
                             session.artist to "media_artist",
                             session.album to "media_album",
+                            session.appLabel to "media_app",
                         )
                     },
                 )

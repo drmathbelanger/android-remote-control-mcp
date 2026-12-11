@@ -16,8 +16,12 @@ import kotlinx.serialization.json.putJsonArray
 
 /** The JSON the audio tools return. */
 internal object AudioToolJson {
-    /** How many texts of a session [mediaSessions] takes: title, artist, album. */
-    const val MEDIA_TEXTS_PER_SESSION = 3
+    /** How many texts of a session [mediaSessions] takes: title, artist, album, app label. */
+    const val MEDIA_TEXTS_PER_SESSION = 4
+    private const val TITLE = 0
+    private const val ARTIST = 1
+    private const val ALBUM = 2
+    private const val APP_LABEL = 3
     private const val PERCENT_FULL = 100
     private const val MS_PER_SECOND = 1_000L
 
@@ -70,7 +74,7 @@ internal object AudioToolJson {
             }
         }
 
-    /** [sessions] with the titles, artists and albums of [texts] (three per session, Privacy Mode applied). */
+    /** [sessions] with the titles, artists, albums and app labels of [texts] (four each, Privacy Mode applied). */
     fun mediaSessions(
         sessions: List<MediaSessionInfo>,
         texts: List<String?>,
@@ -78,13 +82,14 @@ internal object AudioToolJson {
         buildJsonObject {
             putJsonArray("sessions") {
                 sessions.forEachIndexed { index, session ->
+                    val first = index * MEDIA_TEXTS_PER_SESSION
                     addJsonObject {
                         put("package_name", session.packageName)
-                        put("app_label", session.appLabel)
+                        put("app_label", texts[first + APP_LABEL])
                         put("state", session.state)
-                        put("title", texts[index * MEDIA_TEXTS_PER_SESSION])
-                        put("artist", texts[index * MEDIA_TEXTS_PER_SESSION + 1])
-                        put("album", texts[index * MEDIA_TEXTS_PER_SESSION + 2])
+                        put("title", texts[first + TITLE])
+                        put("artist", texts[first + ARTIST])
+                        put("album", texts[first + ALBUM])
                         put("duration_ms", session.durationMs)
                         put("position_ms", session.positionMs)
                         put("speed", session.speed)
@@ -93,7 +98,6 @@ internal object AudioToolJson {
                 }
             }
         }
-
 
     fun playback(status: PlaybackStatus): JsonObject =
         buildJsonObject {
