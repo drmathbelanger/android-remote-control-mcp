@@ -73,8 +73,7 @@ class SmsRepositoryImpl
             offset: Int,
         ): Result<SmsPage> = read { smsReader.search(filter, limit, offset) }
 
-        override suspend fun sms(id: Long): Result<SmsMessage> =
-            read { smsReader.message(id) ?: smsFailure(SmsError.NotFound()) }
+        override suspend fun sms(id: Long): Result<SmsMessage> = read { smsReader.message(id) ?: notFound() }
 
         override suspend fun searchMms(
             filter: MmsFilter,
@@ -82,20 +81,22 @@ class SmsRepositoryImpl
             offset: Int,
         ): Result<MmsPage> = read { mmsReader.search(filter, limit, offset) }
 
-        override suspend fun mms(id: Long): Result<MmsMessage> =
-            read { mmsReader.message(id) ?: smsFailure(SmsError.NotFound()) }
+        override suspend fun mms(id: Long): Result<MmsMessage> = read { mmsReader.message(id) ?: notFound() }
 
         override suspend fun copyPart(
             partId: Long,
             target: Uri,
         ): Result<Long> = read { provider.copyPart(partId, target) }
 
-        override suspend fun markRead(smsId: Long): Result<Unit> = write { provider.markRead(SmsTable.SMS, smsId) }
+        override suspend fun markRead(smsId: Long): Result<Unit> =
+            write(device) {
+                provider.markRead(SmsTable.SMS, smsId)
+            }
 
         override suspend fun delete(
             table: SmsTable,
             id: Long,
-        ): Result<Unit> = write { provider.delete(table, id) }
+        ): Result<Unit> = write(device) { provider.delete(table, id) }
 
         override suspend fun status(): Result<SmsAppStatus> =
             smsRead {
@@ -114,15 +115,20 @@ class SmsRepositoryImpl
                 requireGranted(device, "READ_SMS")
                 block()
             }
-
-        // Android drops the writes of any other app without an error, so the check comes first
-        private suspend fun write(block: suspend () -> Int): Result<Unit> =
-            smsAction {
-                val default = device.defaultSmsPackage()
-                if (default != device.packageName) smsFailure(SmsError.NotDefaultSmsApp(default))
-                if (block() == 0) smsFailure(SmsError.NotFound())
-            }
     }
+
+// Android drops the writes of any other app without an error, so the default-app check comes first
+private suspend fun write(
+    device: SmsDevicePlatform,
+    block: suspend () -> Int,
+): Result<Unit> =
+    smsAction {
+        val default = device.defaultSmsPackage()
+        if (default != device.packageName) smsFailure(SmsError.NotDefaultSmsApp(default))
+        if (block() == 0) notFound()
+    }
+
+private fun notFound(): Nothing = smsFailure(SmsError.NotFound())
 
 /** The full name of the Android permission [shortName]. */
 internal fun fullName(shortName: String): String = "android.permission.$shortName"

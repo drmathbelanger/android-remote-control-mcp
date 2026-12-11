@@ -100,8 +100,10 @@ internal class MmsReader(
 
     private fun typeOf(row: SmsRow): Int? = row.long(Mms.Addr.TYPE)?.toInt()
 
-    private fun addressOf(row: SmsRow): String? =
-        row.string(Mms.Addr.ADDRESS)?.takeIf { it.isNotBlank() && it != INSERT_ADDRESS_TOKEN }
+    private fun addressOf(row: SmsRow): String? {
+        val address = row.string(Mms.Addr.ADDRESS)
+        return address?.takeIf { it.isNotBlank() && it != INSERT_ADDRESS_TOKEN }
+    }
 
     private fun subjectOf(row: SmsRow): String? {
         val subject = row.string(Mms.SUBJECT)?.takeIf { it.isNotEmpty() }

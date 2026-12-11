@@ -140,7 +140,11 @@ class AndroidSmsRadioPlatform
             )
 
         private fun incomingOf(intent: Intent): IncomingSms? {
-            val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent).orEmpty().filterNotNull()
+            val messages =
+                Telephony.Sms.Intents
+                    .getMessagesFromIntent(intent)
+                    .orEmpty()
+                    .filterNotNull()
             val first = messages.firstOrNull()
             val subscription = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, -1)
             return first?.let {

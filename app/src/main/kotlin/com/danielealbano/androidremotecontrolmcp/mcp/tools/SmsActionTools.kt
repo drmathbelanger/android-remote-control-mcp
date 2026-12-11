@@ -48,7 +48,7 @@ private fun sendSmsTool(context: SmsToolContext) =
     }
 
 private fun waitTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.WAIT_FOR_SMS, SmsToolDescriptions.waitForSms, SmsToolSchemas.waitForSms) { arguments ->
+    SmsTool(SmsToolNames.WAIT_FOR_SMS, SmsToolDescriptions.WAIT_FOR_SMS, SmsToolSchemas.waitForSms) { arguments ->
         val reader = ContactArgumentReader(context.strict(arguments))
         val from = reader.optionalString("from")
         if (from != null && from.isBlank()) ContactArgumentReader.invalid("from", "must not be blank")
@@ -78,7 +78,7 @@ private fun sendMmsTool(context: SmsToolContext) =
     }
 
 private fun markReadTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.MARK_READ, SmsToolDescriptions.markRead, SmsToolSchemas.markRead) { arguments ->
+    SmsTool(SmsToolNames.MARK_READ, SmsToolDescriptions.MARK_READ, SmsToolSchemas.markRead) { arguments ->
         val id = ContactArgumentReader(context.strict(arguments)).requireId("sms_id")
         context.unwrap(context.sms.repository.markRead(id))
         McpToolUtils.textResult(buildJsonObject { put("status", "read") }.toString())
@@ -90,7 +90,7 @@ private fun deleteTool(
     table: SmsTable,
 ): SmsTool {
     val idName = if (table == SmsTable.MMS) "mms_id" else "sms_id"
-    val description = if (table == SmsTable.MMS) SmsToolDescriptions.deleteMms else SmsToolDescriptions.deleteSms
+    val description = if (table == SmsTable.MMS) SmsToolDescriptions.DELETE_MMS else SmsToolDescriptions.DELETE_SMS
     val schema = if (table == SmsTable.MMS) SmsToolSchemas.deleteMms else SmsToolSchemas.deleteSms
     return SmsTool(name, description, schema) { arguments ->
         val reader = ContactArgumentReader(context.strict(arguments))
@@ -108,7 +108,11 @@ private suspend fun attachmentOf(
     index: Int,
 ): MmsAttachment {
     val file = context.sms.fileOperationProvider.readFileBytes(ref.locationId, ref.path, MMS_ATTACHMENT_MAX_BYTES)
-    val type = file.mimeType.lowercase().substringBefore(';').trim()
+    val type =
+        file.mimeType
+            .lowercase()
+            .substringBefore(';')
+            .trim()
     val supported = MMS_MEDIA_PREFIXES.any { type.startsWith(it) } || type in MMS_VCARD_TYPES
     if (!supported) {
         ContactArgumentReader.invalid("attachments[$index]", "expected an image, video, audio or vCard file")

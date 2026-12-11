@@ -19,7 +19,7 @@ internal fun smsReadTools(context: SmsToolContext): List<SmsTool> =
     )
 
 private fun threadsTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.LIST_THREADS, SmsToolDescriptions.listThreads, SmsToolSchemas.listThreads) { arguments ->
+    SmsTool(SmsToolNames.LIST_THREADS, SmsToolDescriptions.LIST_THREADS, SmsToolSchemas.listThreads) { arguments ->
         val reader = ContactArgumentReader(context.strict(arguments))
         val (limit, offset) = smsPageOf(reader, THREADS_DEFAULT_LIMIT, THREADS_MAX_LIMIT)
         val page = context.unwrap(context.sms.repository.threads(limit, offset))
@@ -27,7 +27,7 @@ private fun threadsTool(context: SmsToolContext) =
     }
 
 private fun searchSmsTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.SEARCH_SMS, SmsToolDescriptions.searchSms, SmsToolSchemas.searchSms) { arguments ->
+    SmsTool(SmsToolNames.SEARCH_SMS, SmsToolDescriptions.SEARCH_SMS, SmsToolSchemas.searchSms) { arguments ->
         val values = context.strict(arguments)
         val filter = smsFilterOf(values)
         val (limit, offset) = smsPageOf(ContactArgumentReader(values), SMS_DEFAULT_LIMIT, SMS_MAX_LIMIT)
@@ -36,14 +36,14 @@ private fun searchSmsTool(context: SmsToolContext) =
     }
 
 private fun getSmsTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.GET_SMS, SmsToolDescriptions.getSms, SmsToolSchemas.getSms) { arguments ->
+    SmsTool(SmsToolNames.GET_SMS, SmsToolDescriptions.GET_SMS, SmsToolSchemas.getSms) { arguments ->
         val id = ContactArgumentReader(context.strict(arguments)).requireId("sms_id")
         val message = context.unwrap(context.sms.repository.sms(id))
         McpToolUtils.untrustedTextResult(SmsToolJson.sms(message, context.resultPrivacy()).toString())
     }
 
 private fun searchMmsTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.SEARCH_MMS, SmsToolDescriptions.searchMms, SmsToolSchemas.searchMms) { arguments ->
+    SmsTool(SmsToolNames.SEARCH_MMS, SmsToolDescriptions.SEARCH_MMS, SmsToolSchemas.searchMms) { arguments ->
         val values = context.strict(arguments)
         val filter = mmsFilterOf(values)
         val (limit, offset) = smsPageOf(ContactArgumentReader(values), MMS_DEFAULT_LIMIT, MMS_MAX_LIMIT)
@@ -53,7 +53,7 @@ private fun searchMmsTool(context: SmsToolContext) =
 
 /** With `location_id`, every non-text part is copied to a file of that location before the result is built. */
 private fun getMmsTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.GET_MMS, SmsToolDescriptions.getMms, SmsToolSchemas.getMms) { arguments ->
+    SmsTool(SmsToolNames.GET_MMS, SmsToolDescriptions.GET_MMS, SmsToolSchemas.getMms) { arguments ->
         val values = context.strict(arguments)
         val reader = ContactArgumentReader(values)
         val id = reader.requireId("mms_id")
@@ -69,7 +69,7 @@ private fun getMmsTool(context: SmsToolContext) =
     }
 
 private fun statusTool(context: SmsToolContext) =
-    SmsTool(SmsToolNames.APP_STATUS, SmsToolDescriptions.appStatus, SmsToolSchemas.appStatus) { arguments ->
+    SmsTool(SmsToolNames.APP_STATUS, SmsToolDescriptions.APP_STATUS, SmsToolSchemas.appStatus) { arguments ->
         context.strict(arguments)
         val status = context.unwrap(context.sms.repository.status())
         McpToolUtils.untrustedTextResult(SmsStatusJson.status(status).toString())

@@ -53,12 +53,12 @@ private const val DEFAULT_APP_SENTENCE =
 
 /** The descriptions of the SMS tools; `prefix` is the tool name prefix. */
 internal object SmsToolDescriptions {
-    val listThreads: String =
+    const val LIST_THREADS =
         "Lists the SMS/MMS conversations, newest first: thread_id, date of the last message, message_count, " +
             "unread_count, snippet (the last message), participants (number and contact) and has_attachment. " +
             "'limit' 1 to $THREADS_MAX_LIMIT (default $THREADS_DEFAULT_LIMIT), 'offset' from 0."
 
-    val searchSms: String =
+    const val SEARCH_SMS =
         "Searches the SMS, newest first: 'number' (the conversations with it, any format), 'text' (contained, " +
             "ignoring case for ASCII), 'box' (inbox, sent, draft, outbox, failed, queued), 'from' (inclusive) and " +
             "'to' (exclusive) as ISO-8601 date-times with offset, 'unread_only', 'thread_id', 'limit' 1 to " +
@@ -66,7 +66,7 @@ internal object SmsToolDescriptions {
             "number, contact, date, date_sent, read, status, subscription_id, body), offset and has_more. " +
             CONTACT_CLEAR_TEXT_SENTENCE
 
-    val getSms: String = "Returns the SMS 'sms_id' with the fields of search_sms."
+    const val GET_SMS = "Returns the SMS 'sms_id' with the fields of search_sms."
 
     fun sendSms(prefix: String): String =
         "Sends 'text' as one SMS to each number of 'to' (1 to $SMS_MAX_RECIPIENTS), split into parts when long, " +
@@ -76,19 +76,19 @@ internal object SmsToolDescriptions {
             "with error and error_code, or timeout when Android had not answered) and parts. " +
             "$CONTACT_CLEAR_TEXT_SENTENCE $SMS_SEND_CONFIRM_SENTENCE $CONTACT_KEY_SENTENCE"
 
-    val waitForSms: String =
+    const val WAIT_FOR_SMS =
         "Waits for the next SMS that arrives from 'from' (any format, or a sender name) and whose text contains a " +
             "match of the regular expression 'pattern', each optional, for up to 'timeout_seconds' (default " +
             "$WAIT_DEFAULT_TIMEOUT_S, at most $WAIT_MAX_TIMEOUT_S). Returns received and, when true, message " +
             "(number, contact, body, date, subscription_id). Only SMS arriving during the call count."
 
-    val searchMms: String =
+    const val SEARCH_MMS =
         "Searches the downloaded MMS, newest first, with the filters of search_sms but 'text' (box: inbox, sent, " +
             "draft, outbox, failed), 'limit' 1 to $MMS_MAX_LIMIT (default $MMS_DEFAULT_LIMIT). Returns messages " +
             "(mms_id, thread_id, box, date, date_sent, read, subscription_id, from, to, subject, text, parts with " +
             "part_id, content_type and name), offset and has_more."
 
-    val getMms: String =
+    const val GET_MMS =
         "Returns the MMS 'mms_id' with the fields of search_mms. With 'location_id' (a storage location) every " +
             "non-text part is saved in it, under 'directory' (default: its root) as mms_<mms_id>_<part_id> with the " +
             "extension of its name, and each saved part gets saved_path and size_bytes."
@@ -101,13 +101,13 @@ internal object SmsToolDescriptions {
             "at most $SEND_MMS_MAX_TIMEOUT_S) and returns the result per number. $CONTACT_CLEAR_TEXT_SENTENCE " +
             "$SMS_SEND_CONFIRM_SENTENCE $CONTACT_KEY_SENTENCE"
 
-    val markRead: String = "Marks the SMS 'sms_id' read. $DEFAULT_APP_SENTENCE"
+    const val MARK_READ = "Marks the SMS 'sms_id' read. $DEFAULT_APP_SENTENCE"
 
-    val deleteSms: String = "Deletes the SMS 'sms_id'. $DEFAULT_APP_SENTENCE $SMS_DELETE_CONFIRM_SENTENCE"
+    const val DELETE_SMS = "Deletes the SMS 'sms_id'. $DEFAULT_APP_SENTENCE $SMS_DELETE_CONFIRM_SENTENCE"
 
-    val deleteMms: String = "Deletes the MMS 'mms_id'. $DEFAULT_APP_SENTENCE $SMS_DELETE_CONFIRM_SENTENCE"
+    const val DELETE_MMS = "Deletes the MMS 'mms_id'. $DEFAULT_APP_SENTENCE $SMS_DELETE_CONFIRM_SENTENCE"
 
-    val appStatus: String =
+    const val APP_STATUS =
         "Returns default_sms_package (the default SMS app), is_default, role_available, permissions (READ_SMS, " +
             "SEND_SMS, RECEIVE_SMS, READ_PHONE_STATE and READ_CONTACTS, each granted or not), can (what the SMS " +
             "tools can do now) and sims (subscription_id, the account_id of the sends, sim_slot, display_name, " +
