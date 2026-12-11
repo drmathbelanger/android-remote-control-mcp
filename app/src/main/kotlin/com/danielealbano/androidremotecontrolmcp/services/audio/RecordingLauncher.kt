@@ -30,12 +30,17 @@ internal class RecordingLauncher(
         }
     }
 
-    /** Creates (or reuses) the recording file in its storage location and opens it for writing. */
+    /**
+     * Creates (or reuses) the recording file in its storage location and opens it for writing, truncated so that an
+     * older, longer file leaves no tail (plain write mode where the provider refuses truncation).
+     */
     suspend fun openFile(request: RecordingRequest): ParcelFileDescriptor {
         val uri = fileOperationProvider.createFileUri(request.locationId, request.path, request.format.mimeType)
+        val resolver = context.contentResolver
         return withContext(Dispatchers.IO) {
             try {
-                context.contentResolver.openFileDescriptor(uri, "w")
+                val truncated = runCatching { resolver.openFileDescriptor(uri, "wt") }.getOrNull()
+                truncated ?: resolver.openFileDescriptor(uri, "w")
             } catch (e: FileNotFoundException) {
                 throw McpToolException.ActionFailed("The recording file cannot be opened: ${e.message}", e)
             }

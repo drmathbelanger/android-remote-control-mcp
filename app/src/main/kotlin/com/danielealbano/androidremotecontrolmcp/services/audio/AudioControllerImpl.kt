@@ -89,7 +89,7 @@ class AudioControllerImpl
 
         override fun setDnd(mode: DndMode): DndState {
             if (!notificationManager.isNotificationPolicyAccessGranted) {
-                throw McpToolException.PermissionDenied(dndAccessMessage())
+                throw McpToolException.PermissionDenied(dndAccessMessage(context.packageName))
             }
             dndGuarded { notificationManager.setInterruptionFilter(mode.filter) }
             return dndState()
@@ -106,16 +106,9 @@ class AudioControllerImpl
             try {
                 block()
             } catch (e: SecurityException) {
-                throw McpToolException.PermissionDenied(dndAccessMessage(), e)
+                throw McpToolException.PermissionDenied(dndAccessMessage(context.packageName), e)
             }
         }
-
-        private fun dndAccessMessage(): String =
-            "Do Not Disturb access is not granted to this app: grant it with " +
-                "'adb shell cmd notification allow_dnd ${context.packageName}' or in Android Settings, " +
-                "Notifications, Do Not Disturb access"
-
-        private fun uiFlags(showUi: Boolean): Int = if (showUi) AudioManager.FLAG_SHOW_UI else 0
 
         private companion object {
             const val UNKNOWN = "unknown"
@@ -158,5 +151,12 @@ class AudioControllerImpl
                 )
 
             fun outputTypeName(type: Int): String = OUTPUT_TYPE_NAMES[type] ?: "type_$type"
+
+            fun uiFlags(showUi: Boolean): Int = if (showUi) AudioManager.FLAG_SHOW_UI else 0
+
+            fun dndAccessMessage(packageName: String): String =
+                "Do Not Disturb access is not granted to this app: grant it with " +
+                    "'adb shell cmd notification allow_dnd $packageName' or in Android Settings, " +
+                    "Notifications, Do Not Disturb access"
         }
     }

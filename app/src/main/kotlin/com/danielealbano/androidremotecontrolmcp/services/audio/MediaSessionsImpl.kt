@@ -107,8 +107,10 @@ class MediaSessionsImpl
                 )
             }
 
-        private fun listenerGrantCommand(): String =
-            "adb shell cmd notification allow_listener ${listener.flattenToString()}"
+        private fun listenerGrantCommand(): String {
+            val component = listener.flattenToString()
+            return "adb shell cmd notification allow_listener $component"
+        }
 
         private fun sessionManager(): MediaSessionManager = context.getSystemService(MediaSessionManager::class.java)
 
@@ -118,7 +120,7 @@ class MediaSessionsImpl
             val actions = state?.actions ?: 0L
             return MediaSessionInfo(
                 packageName = controller.packageName,
-                appLabel = appLabel(controller.packageName),
+                appLabel = appLabel(context.packageManager, controller.packageName),
                 state = state?.let { PLAYBACK_STATE_NAMES[it.state] } ?: "none",
                 positionMs = state?.let { estimatedPosition(it) },
                 speed = state?.playbackSpeed,
@@ -131,13 +133,6 @@ class MediaSessionsImpl
                 actions = ACTION_NAMES.filter { (flag, _) -> actions and flag != 0L }.map { it.second },
             )
         }
-
-        private fun appLabel(packageName: String): String? =
-            runCatching {
-                val packageManager = context.packageManager
-                val info = packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))
-                packageManager.getApplicationLabel(info).toString()
-            }.getOrNull()
 
         private companion object {
             val PLAYBACK_STATE_NAMES =
@@ -168,6 +163,17 @@ class MediaSessionsImpl
                     PlaybackState.ACTION_REWIND to "rewind",
                     PlaybackState.ACTION_SEEK_TO to "seek_to",
                 )
+
+            /** The label of the app [packageName], or null when it cannot be read. */
+            fun appLabel(
+                packageManager: PackageManager,
+                packageName: String,
+            ): String? =
+                runCatching {
+                    val flags = PackageManager.ApplicationInfoFlags.of(0L)
+                    val info = packageManager.getApplicationInfo(packageName, flags)
+                    packageManager.getApplicationLabel(info).toString()
+                }.getOrNull()
 
             /** The position now: the reported one, advanced at the playback speed while playing; null when unknown. */
             fun estimatedPosition(state: PlaybackState): Long? {

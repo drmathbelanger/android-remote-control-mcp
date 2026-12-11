@@ -2,10 +2,10 @@ package com.danielealbano.androidremotecontrolmcp.services.audio
 
 import android.app.Service
 import android.content.Context
-import android.os.ParcelFileDescriptor
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.storage.FileOperationProvider
+import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -28,9 +28,7 @@ class AudioRecorderImpl
         fileOperationProvider: FileOperationProvider,
     ) : AudioRecorder {
         private class Pending(
-            val request: RecordingRequest,
-            val file: ParcelFileDescriptor,
-            val maxFileBytes: Long,
+            val start: RecordingStart,
             val outcome: CompletableDeferred<Unit> = CompletableDeferred(),
             var viaForeground: Boolean = false,
         )
@@ -43,24 +41,34 @@ class AudioRecorderImpl
         private var last: RecordingStatus? = null
 
         override suspend fun start(request: RecordingRequest): RecordingStatus {
-            val start = prepare(request)
+            val pendingStart = prepare(request)
+            var started = false
             try {
                 if (!launcher.startService()) retryOrFail()
-                withTimeoutOrNull(START_TIMEOUT_MS) { start.outcome.await() }
+                withTimeoutOrNull(START_TIMEOUT_MS) { pendingStart.outcome.await() }
                     ?: throw McpToolException.PermissionDenied(BACKGROUND_REFUSED)
+                // Android reports a silenced client only once the recording runs: let it settle before reading it
+                delay(SILENCE_CHECK_DELAY_MS)
+                val status =
+                    status()?.takeIf { it.state == ActiveRecording.STATE_RECORDING }
+                        ?: throw McpToolException.ActionFailed(
+                            "The recording stopped right after it started: ${last?.error ?: last?.stopReason}",
+                        )
+                started = true
+                return status
             } finally {
-                // Timed out, failed or cancelled: a service that starts later finds nothing to record
-                start.outcome.cancel()
-                val dropped =
+                // Not started (an error, or the caller cancelled): drop the start no service took, and stop the
+                // recording a service began for it meanwhile
+                pendingStart.outcome.cancel()
+                val (dropped, orphan) =
                     synchronized(lock) {
                         reserved = false
-                        pending?.takeIf { it === start }?.also { pending = null }
+                        val untaken = pending?.takeIf { it === pendingStart }?.also { pending = null }
+                        untaken to (!started && active?.start === pendingStart.start)
                     }
-                dropped?.let { runCatching { it.file.close() } }
+                dropped?.let { runCatching { it.start.file.close() } }
+                if (orphan) finish(ActiveRecording.REASON_ERROR, "The start was abandoned")
             }
-            // Android reports a silenced client only once the recording runs: let it settle before reading the state
-            delay(SILENCE_CHECK_DELAY_MS)
-            return status() ?: throw McpToolException.ActionFailed("The recording stopped right after it started")
         }
 
         override fun stop(): RecordingStatus? = finish(ActiveRecording.REASON_REQUESTED, null)
@@ -69,39 +77,49 @@ class AudioRecorderImpl
 
         override fun shutdown() {
             finish(ActiveRecording.REASON_SERVER_STOPPED, null)
+            val dropped = synchronized(lock) { pending.also { pending = null } }
+            dropped?.let {
+                runCatching { it.start.file.close() }
+                it.outcome.completeExceptionally(McpToolException.ActionFailed("The MCP server is stopping"))
+            }
         }
 
         /** Called by [AudioRecordingService] once it runs in the foreground with the microphone type. */
-        internal fun onServiceForeground(service: Service) {
-            val start = synchronized(lock) { pending.also { pending = null } }
-            if (start == null) {
-                // A start that already ended: nothing for this service to record, unless it holds the recording
-                if (synchronized(lock) { active?.service !== service }) ActiveRecording.endService(service)
+        internal fun onServiceForeground(
+            service: Service,
+            startId: Int,
+        ) {
+            val taken = synchronized(lock) { pending.also { pending = null } }
+            if (taken == null) {
+                // A start that already ended: nothing for this start command to record
+                ActiveRecording.endService(service, startId)
                 return
             }
             val begun =
                 runCatching {
-                    ActiveRecording.begin(service, start.request, start.file, start.maxFileBytes) { reason, error ->
-                        finish(reason, error)
-                    }
+                    ActiveRecording.begin(service, startId, taken.start) { reason, error -> finish(reason, error) }
                 }
             begun.onSuccess { recording ->
                 synchronized(lock) { active = recording }
                 // The caller gave up meanwhile: stop at once rather than record for nobody
-                if (!start.outcome.complete(Unit)) finish(ActiveRecording.REASON_ERROR, "The start timed out")
+                if (!taken.outcome.complete(Unit)) finish(ActiveRecording.REASON_ERROR, "The start was abandoned")
             }
             begun.onFailure { error ->
-                runCatching { start.file.close() }
-                ActiveRecording.endService(service)
-                start.outcome.completeExceptionally(
+                Logger.w(TAG, "The recording could not start: ${error.message}")
+                runCatching { taken.start.file.close() }
+                ActiveRecording.endService(service, startId)
+                taken.outcome.completeExceptionally(
                     McpToolException.ActionFailed("The microphone could not start recording: ${error.message}"),
                 )
             }
         }
 
         /** Called by [AudioRecordingService] when Android refuses it the foreground with the microphone type. */
-        internal fun onServiceRefused(service: Service) {
-            service.stopSelf()
+        internal fun onServiceRefused(
+            service: Service,
+            startId: Int,
+        ) {
+            service.stopSelf(startId)
             retryOrFail()
         }
 
@@ -112,9 +130,10 @@ class AudioRecorderImpl
             }
         }
 
-        /** Checks the permission, reserves the recorder and opens the file: the start [Pending] for the service. */
+        /** Checks the permission, reserves the recorder and opens the file: the start the service will take. */
         private suspend fun prepare(request: RecordingRequest): Pending {
             launcher.requireMicrophonePermission()
+            val maxFileBytes = settingsRepository.getServerConfig().fileSizeLimitMb.toLong() * BYTES_PER_MB
             synchronized(lock) {
                 if (reserved || active != null) {
                     throw McpToolException.ActionFailed(
@@ -123,12 +142,11 @@ class AudioRecorderImpl
                 }
                 reserved = true
             }
-            val maxFileBytes = settingsRepository.getServerConfig().fileSizeLimitMb.toLong() * BYTES_PER_MB
             val file =
                 runCatching { launcher.openFile(request) }
                     .onFailure { synchronized(lock) { reserved = false } }
                     .getOrThrow()
-            return Pending(request, file, maxFileBytes).also { synchronized(lock) { pending = it } }
+            return Pending(RecordingStart(request, file, maxFileBytes)).also { synchronized(lock) { pending = it } }
         }
 
         /** After a refusal: tries once more from the foreground, else fails the pending start. */
@@ -136,7 +154,7 @@ class AudioRecorderImpl
             val retry = synchronized(lock) { pending?.takeIf { !it.viaForeground }?.also { it.viaForeground = true } }
             if (retry != null && launcher.startFromForeground()) return
             val failed = synchronized(lock) { pending.also { pending = null } } ?: return
-            runCatching { failed.file.close() }
+            runCatching { failed.start.file.close() }
             failed.outcome.completeExceptionally(McpToolException.PermissionDenied(BACKGROUND_REFUSED))
         }
 
@@ -152,6 +170,7 @@ class AudioRecorderImpl
         }
 
         private companion object {
+            const val TAG = "MCP:AudioRecorder"
             const val START_TIMEOUT_MS = 10_000L
             const val SILENCE_CHECK_DELAY_MS = 500L
             const val BYTES_PER_MB = 1_024L * 1_024L

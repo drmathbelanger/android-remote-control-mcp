@@ -11,6 +11,7 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.danielealbano.androidremotecontrolmcp.McpApplication
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.utils.Logger
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -40,8 +41,13 @@ class AudioRecordingService : Service() {
         val promoted =
             runCatching {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-            }.isSuccess
-        if (promoted) recorder.onServiceForeground(this) else recorder.onServiceRefused(this)
+            }
+        promoted.onFailure { Logger.w(TAG, "Android refused the microphone foreground service: ${it.message}") }
+        if (promoted.isSuccess) {
+            recorder.onServiceForeground(this, startId)
+        } else {
+            recorder.onServiceRefused(this, startId)
+        }
         return START_NOT_STICKY
     }
 
@@ -50,7 +56,18 @@ class AudioRecordingService : Service() {
         super.onDestroy()
     }
 
+    override fun onLowMemory() {
+        super.onLowMemory()
+        Logger.w(TAG, "Low memory condition reported")
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Logger.d(TAG, "onTrimMemory level=$level")
+    }
+
     private companion object {
+        const val TAG = "MCP:AudioRecordingService"
         const val NOTIFICATION_ID = 1_301
     }
 }
@@ -65,7 +82,8 @@ class AudioRecordingTrampolineActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        runCatching { startService(Intent(this, AudioRecordingService::class.java)) }
+        val started = runCatching { startService(Intent(this, AudioRecordingService::class.java)) }
+        started.onFailure { Logger.w(TAG, "The recording service could not start: ${it.message}") }
         handler.postDelayed({ finish() }, HOLD_MS)
     }
 
@@ -75,6 +93,7 @@ class AudioRecordingTrampolineActivity : Activity() {
     }
 
     private companion object {
+        const val TAG = "MCP:AudioRecordingTrampoline"
         const val HOLD_MS = 1_000L
     }
 }

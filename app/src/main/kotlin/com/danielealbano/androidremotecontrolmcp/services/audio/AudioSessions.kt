@@ -1,6 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.services.audio
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
+import com.danielealbano.androidremotecontrolmcp.utils.Logger
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,7 +27,11 @@ class AudioSessions
         val recorder: AudioRecorder,
         val vibration: VibrationController,
     ) {
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private val scope =
+            CoroutineScope(
+                SupervisorJob() + Dispatchers.Default +
+                    CoroutineExceptionHandler { _, error -> Logger.w(TAG, "Audio release failed: ${error.message}") },
+            )
         private val lock = Any()
         private var watcher: Job? = null
 
@@ -51,11 +57,21 @@ class AudioSessions
             }
         }
 
-        /** Stops the sound, the speech, the recording and the vibration, releasing what they hold. */
+        /** Stops the sound, the speech, the recording and the vibration; one failing does not stop the others. */
         fun releaseAll() {
-            player.stop()
-            speech.shutdown()
-            recorder.shutdown()
-            vibration.cancel()
+            val releases =
+                listOf<Pair<String, () -> Unit>>(
+                    "sound" to { player.stop() },
+                    "speech" to { speech.shutdown() },
+                    "recording" to { recorder.shutdown() },
+                    "vibration" to { vibration.cancel() },
+                )
+            releases.forEach { (what, release) ->
+                runCatching(release).onFailure { Logger.w(TAG, "Could not release the $what: ${it.message}") }
+            }
+        }
+
+        private companion object {
+            const val TAG = "MCP:AudioSessions"
         }
     }

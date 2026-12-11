@@ -6,6 +6,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +27,7 @@ class SpeechSynthesizerImpl
         @ApplicationContext private val context: Context,
     ) : SpeechSynthesizer {
         private val mutex = Mutex()
+        private val speaking = Mutex()
 
         @Volatile private var engine: TextToSpeech? = null
 
@@ -62,17 +64,22 @@ class SpeechSynthesizerImpl
 
         override suspend fun speak(request: SpeechRequest): SpeechResult {
             val tts = ready()
-            applyLanguage(tts, request)
-            applyVoice(tts, request.voice)
-            tts.setSpeechRate(request.rate)
-            tts.setPitch(request.pitch)
             val utteranceId = "arc-${UUID.randomUUID()}"
             val done = CompletableDeferred<Boolean>()
-            utterances[utteranceId] = done
-            val queueMode = if (request.enqueue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
-            if (tts.speak(request.text, queueMode, Bundle(), utteranceId) != TextToSpeech.SUCCESS) {
-                utterances.remove(utteranceId)
-                throw McpToolException.ActionFailed("The text-to-speech engine refused the text")
+            // The language, voice, rate and pitch belong to the whole engine: one call sets and uses them at a time
+            speaking.withLock {
+                applyLanguage(tts, request)
+                applyVoice(tts, request.voice)
+                tts.setSpeechRate(request.rate)
+                tts.setPitch(request.pitch)
+                // Flushed utterances may never be called back: they are over for whoever waits on them
+                if (!request.enqueue) dropUtterances()
+                utterances[utteranceId] = done
+                val queueMode = if (request.enqueue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH
+                if (tts.speak(request.text, queueMode, Bundle(), utteranceId) != TextToSpeech.SUCCESS) {
+                    utterances.remove(utteranceId)
+                    throw McpToolException.ActionFailed("The text-to-speech engine refused the text")
+                }
             }
             val finished = request.waitUntilDone && withTimeoutOrNull(MAX_WAIT_MS) { done.await() } == true
             return SpeechResult(utteranceId, finished)
@@ -80,9 +87,10 @@ class SpeechSynthesizerImpl
 
         override fun stop(): Boolean {
             val tts = engine ?: return false
-            val speaking = tts.isSpeaking
+            val wasSpeaking = tts.isSpeaking
             tts.stop()
-            return speaking
+            dropUtterances()
+            return wasSpeaking
         }
 
         override suspend fun voices(): TtsVoices {
@@ -107,6 +115,10 @@ class SpeechSynthesizerImpl
                 it.shutdown()
             }
             engine = null
+            dropUtterances()
+        }
+
+        private fun dropUtterances() {
             utterances.values.forEach { it.complete(false) }
             utterances.clear()
         }
@@ -120,7 +132,14 @@ class SpeechSynthesizerImpl
         private suspend fun start(): TextToSpeech {
             val status = CompletableDeferred<Int>()
             val tts = withContext(Dispatchers.Main) { TextToSpeech(context) { status.complete(it) } }
-            if (withTimeoutOrNull(INIT_TIMEOUT_MS) { status.await() } != TextToSpeech.SUCCESS) {
+            val ready =
+                try {
+                    withTimeoutOrNull(INIT_TIMEOUT_MS) { status.await() } == TextToSpeech.SUCCESS
+                } catch (e: CancellationException) {
+                    tts.shutdown()
+                    throw e
+                }
+            if (!ready) {
                 tts.shutdown()
                 throw McpToolException.ActionFailed(
                     "No text-to-speech engine is ready: install or enable one in Android Settings, " +

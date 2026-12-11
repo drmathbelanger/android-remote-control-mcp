@@ -50,6 +50,7 @@ enum class RecordingFormat(
         mimeType = "audio/3gpp",
     ),
     ;
+
     companion object {
         fun fromKey(key: String): RecordingFormat? = entries.firstOrNull { it.key == key }
     }
