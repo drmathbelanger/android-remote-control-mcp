@@ -349,8 +349,9 @@ class ConnectivityWifiToolsTest {
                 val json = fixture.untrustedJsonOf(handler.execute(buildJsonObject { put("limit", 1) }))
 
                 assertEquals(2, json["count"]!!.jsonPrimitive.int)
-                assertEquals(1, json["networks"]!!.jsonArray.size)
-                assertEquals("Home Net", json["networks"]!!.jsonArray[0].jsonObject["ssid"]!!.jsonPrimitive.content)
+                val networks = json["networks"]!!.jsonArray
+                assertEquals(1, networks.size)
+                assertEquals("Home Net", networks[0].jsonObject["ssid"]!!.jsonPrimitive.content)
             }
 
         @Test
