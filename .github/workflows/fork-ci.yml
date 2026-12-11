@@ -1,0 +1,239 @@
+name: Fork CI
+
+# Fast feedback for branches that target ci-base: lint, JVM tests and the gms debug APK only.
+# No E2E, no foss flavour, no release build. Preparation steps and cache keys are copied
+# verbatim from ci.yml so both workflows share the same caches.
+on:
+  push:
+    branches: [ci-base]
+  pull_request:
+    branches: [ci-base]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same value as ci.yml: part of the cloudflared cache key.
+  CLOUDFLARED_GO_VERSION: '1.27.3'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          # Full history + tags: build.gradle.kts derives versionName/versionCode from git.
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Cache ngrok-java JAR
+        id: cache-ngrok-jar
+        uses: actions/cache@v6
+        with:
+          path: vendor/ngrok-java/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar
+          key: ngrok-jar-v2-${{ runner.os }}-${{ hashFiles('vendor/ngrok-java/ngrok-java/pom.xml', 'vendor/ngrok-java/ngrok-java/src/**') }}
+
+      - name: Build ngrok-java JAR (required for Gradle classpath)
+        if: steps.cache-ngrok-jar.outputs.cache-hit != 'true'
+        run: |
+          cd vendor/ngrok-java
+          mvn package -pl ngrok-java -DskipTests --global-toolchains toolchains.xml -q
+        env:
+          JAVA_11_HOME: ${{ env.JAVA_HOME }}
+          JAVA_17_HOME: ${{ env.JAVA_HOME }}
+
+      - name: Run ktlint
+        run: ./gradlew ktlintCheck
+
+      - name: Run detekt
+        run: ./gradlew detekt
+
+  test:
+    name: Unit & Integration Tests (gms debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          # Full history + tags: build.gradle.kts derives versionName/versionCode from git.
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache ngrok-java host native build
+        id: cache-ngrok-host
+        uses: actions/cache@v6
+        with:
+          path: |
+            vendor/ngrok-java/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar
+            vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-classes.jar
+            vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-host.jar
+            vendor/ngrok-java/ngrok-java-native/target/release/libngrok_java.so
+            vendor/ngrok-java/ngrok-java-native/target/release/libngrok_java.dylib
+          key: ngrok-host-v2-${{ runner.os }}-${{ hashFiles('.gitmodules', 'vendor/ngrok-java/**/*.toml', 'vendor/ngrok-java/**/pom.xml', 'vendor/ngrok-java/ngrok-java-native/src/**', 'vendor/ngrok-java/**/Cargo.lock', 'vendor/ngrok-java/ngrok-java-native/build.rs') }}
+
+      - name: Cache Maven repository
+        if: steps.cache-ngrok-host.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('vendor/ngrok-java/**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
+
+      - name: Set up Rust
+        if: steps.cache-ngrok-host.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
+          chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+
+      - name: Build ngrok-java JAR and host native library (for JVM tests)
+        if: steps.cache-ngrok-host.outputs.cache-hit != 'true'
+        run: |
+          cd vendor/ngrok-java
+          mvn compile -pl ngrok-java-native --also-make --global-toolchains toolchains.xml -q
+          mvn package -pl ngrok-java -DskipTests --global-toolchains toolchains.xml -q
+          (cd ngrok-java-native/target/classes && jar cf ../ngrok-java-native-classes.jar com/)
+          (cd ngrok-java-native && cargo build --release)
+          (cd ngrok-java-native/target/release && jar cf ../ngrok-java-native-host.jar $(ls libngrok_java.so libngrok_java.dylib 2>/dev/null))
+        env:
+          JAVA_11_HOME: ${{ env.JAVA_HOME }}
+          JAVA_17_HOME: ${{ env.JAVA_HOME }}
+
+      - name: Run gms debug unit tests
+        env:
+          NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
+        run: ./gradlew :app:testGmsDebugUnitTest
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-results
+          path: app/build/reports/tests/
+          retention-days: 14
+
+  build:
+    name: Build gms debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          # Full history + tags: build.gradle.kts derives versionName/versionCode from git.
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Resolve cloudflared build inputs
+        id: cloudflared-inputs
+        run: |
+          echo "commit=$(git rev-parse HEAD:vendor/cloudflared)" >> "$GITHUB_OUTPUT"
+          echo "ndk=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache cloudflared Android native
+        id: cache-cloudflared
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libcloudflared.so
+            app/src/main/jniLibs/x86_64/libcloudflared.so
+          key: cloudflared-android-${{ runner.os }}-go${{ env.CLOUDFLARED_GO_VERSION }}-ndk${{ steps.cloudflared-inputs.outputs.ndk }}-${{ steps.cloudflared-inputs.outputs.commit }}-${{ hashFiles('.gitmodules', 'Makefile', 'vendor/cloudflared/**/*.go', 'vendor/cloudflared/go.mod', 'vendor/cloudflared/go.sum') }}
+
+      - name: Cache ngrok-java Android native
+        id: cache-ngrok-android
+        uses: actions/cache@v6
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libngrok_java.so
+            app/src/main/jniLibs/x86_64/libngrok_java.so
+            vendor/ngrok-java/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar
+            vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-classes.jar
+          key: ngrok-android-v2-${{ runner.os }}-${{ hashFiles('.gitmodules', 'vendor/ngrok-java/**/*.toml', 'vendor/ngrok-java/**/pom.xml', 'vendor/ngrok-java/ngrok-java-native/src/**', 'vendor/ngrok-java/**/Cargo.lock', 'vendor/ngrok-java/ngrok-java-native/build.rs') }}
+
+      - name: Set up Go
+        if: steps.cache-cloudflared.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.CLOUDFLARED_GO_VERSION }}
+
+      - name: Set up Rust
+        if: steps.cache-ngrok-android.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compile cloudflared for Android
+        if: steps.cache-cloudflared.outputs.cache-hit != 'true'
+        run: make compile-cloudflared
+
+      - name: Compile ngrok-java native for Android
+        if: steps.cache-ngrok-android.outputs.cache-hit != 'true'
+        run: make compile-ngrok-native
+        env:
+          JAVA_11_HOME: ${{ env.JAVA_HOME }}
+          JAVA_17_HOME: ${{ env.JAVA_HOME }}
+
+      - name: Set up Python (geolocation DB generator)
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Compute DB-IP month
+        id: dbip-month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache DB-IP source CSV
+        uses: actions/cache@v6
+        with:
+          path: .dbip-cache
+          key: dbip-csv-${{ steps.dbip-month.outputs.month }}
+
+      - name: Build gms debug APK
+        run: ./gradlew assembleGmsDebug
+
+      - name: Upload gms debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-gms-debug
+          path: app/build/outputs/apk/gms/debug/app-gms-debug.apk
+          retention-days: 30
