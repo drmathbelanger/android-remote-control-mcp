@@ -38,7 +38,11 @@ private fun transferError(
 private fun treeEntries(root: Path): List<Path> {
     val entries =
         Files.walk(root).use { stream ->
-            stream.iterator().asSequence().take(SharedFileWriter.MAX_TREE_ENTRIES + 1).toList()
+            stream
+                .iterator()
+                .asSequence()
+                .take(SharedFileWriter.MAX_TREE_ENTRIES + 1)
+                .toList()
         }
     if (entries.size > SharedFileWriter.MAX_TREE_ENTRIES) {
         throw McpToolException.ActionFailed(

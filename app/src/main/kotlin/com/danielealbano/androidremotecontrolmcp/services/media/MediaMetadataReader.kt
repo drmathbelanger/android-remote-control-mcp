@@ -8,18 +8,21 @@ import android.provider.MediaStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/** The EXIF tags `get_media_details` reports for a photo, by the name it reports them under. */
+/**
+ * The EXIF tags `get_media_details` reports for a photo, by the name it reports them under. `LensModel` and
+ * `ISOSpeedRatings` are the EXIF tag names, which the framework `ExifInterface` reads but names no constant for.
+ */
 private val EXIF_TAGS =
     mapOf(
         "make" to ExifInterface.TAG_MAKE,
         "model" to ExifInterface.TAG_MODEL,
-        "lens_model" to ExifInterface.TAG_LENS_MODEL,
+        "lens_model" to "LensModel",
         "software" to ExifInterface.TAG_SOFTWARE,
         "date_time_original" to ExifInterface.TAG_DATETIME_ORIGINAL,
         "offset_time_original" to ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
         "exposure_time" to ExifInterface.TAG_EXPOSURE_TIME,
         "f_number" to ExifInterface.TAG_F_NUMBER,
-        "iso" to ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
+        "iso" to "ISOSpeedRatings",
         "focal_length" to ExifInterface.TAG_FOCAL_LENGTH,
         "flash" to ExifInterface.TAG_FLASH,
         "white_balance" to ExifInterface.TAG_WHITE_BALANCE,
@@ -61,7 +64,7 @@ class MediaMetadataReader
         /** Where [item] was taken, read from its original file, or null (none, unreadable, or not permitted). */
         fun location(item: MediaItem): MediaLocation? =
             when (item.kind) {
-                MediaKind.IMAGE -> exif(item, original = true)?.latLong?.let { MediaLocation(it[0], it[1]) }
+                MediaKind.IMAGE -> exif(item, original = true)?.let { exifLocation(it) }
                 MediaKind.VIDEO -> parseIso6709(retrieve(item, original = true) { it.extractMetadata(LOCATION_KEY) })
                 MediaKind.AUDIO -> null
             }
@@ -73,6 +76,11 @@ class MediaMetadataReader
         ): Map<String, String> {
             val isImage = item.kind == MediaKind.IMAGE
             return if (isImage) exifTags(item, original) else retrieverTags(item, original)
+        }
+
+        private fun exifLocation(exif: ExifInterface): MediaLocation? {
+            val latLong = FloatArray(2)
+            return if (exif.getLatLong(latLong)) MediaLocation(latLong[0].toDouble(), latLong[1].toDouble()) else null
         }
 
         private fun exifTags(

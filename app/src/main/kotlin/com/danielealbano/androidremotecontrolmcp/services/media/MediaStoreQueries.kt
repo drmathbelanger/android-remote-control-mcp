@@ -138,7 +138,7 @@ class MediaStoreQueries
         }
 
         /** The rows of every item [selection] matches, as an album count needs them. */
-        fun albumRows(selection: MediaSelection): List<AlbumRow> {
+        internal fun albumRows(selection: MediaSelection): List<AlbumRow> {
             val cursor = context.contentResolver.query(filesUri, ALBUM_PROJECTION, queryArgs(selection), null)
             return cursor.readRows { it.toAlbumRow() }
         }

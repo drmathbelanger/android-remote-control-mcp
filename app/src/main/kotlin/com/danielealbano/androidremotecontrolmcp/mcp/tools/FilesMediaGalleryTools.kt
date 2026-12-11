@@ -310,10 +310,11 @@ class ListMediaAlbumsHandler(
     suspend fun execute(arguments: JsonObject?): CallToolResult {
         val requested = mediaKindsOf(arguments)
         val kinds = readableKindsOrThrow(library, requested, packageName)
+        val albums = library.albums(kinds)
         val json =
             buildJsonObject {
                 putJsonArray("albums") {
-                    library.albums(kinds).forEach { album ->
+                    albums.forEach { album ->
                         add(
                             buildJsonObject {
                                 put("name", album.name)
@@ -369,7 +370,8 @@ class DeleteMediaHandler(
                     "this tool does not do. " + allFilesAccessMissingMessage(storageAccess.packageName),
             )
         }
-        val outcomes = ids.associateWith { library.delete(it) }
+        val outcomes = linkedMapOf<Long, MediaDeleteOutcome>()
+        for (id in ids) outcomes[id] = library.delete(id)
         val json =
             buildJsonObject {
                 putJsonArray("results") {

@@ -91,7 +91,8 @@ class MediaRouteControllerImpl
             router.registerRouteCallback(executor, callback, discovery())
             return try {
                 delay(scanMillis)
-                val selectedIds = router.systemController.selectedRoutes.map { it.id }.toSet()
+                val selectedRoutes = router.systemController.selectedRoutes
+                val selectedIds = selectedRoutes.map { it.id }.toSet()
                 router.routes.map { it.toInfo(selectedIds) }
             } finally {
                 router.unregisterRouteCallback(callback)

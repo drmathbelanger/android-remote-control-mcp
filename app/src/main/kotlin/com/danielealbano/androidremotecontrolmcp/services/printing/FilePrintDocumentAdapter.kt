@@ -50,7 +50,12 @@ internal class FilePrintDocumentAdapter(
             val contentType =
                 if (isPdf) PrintDocumentInfo.CONTENT_TYPE_DOCUMENT else PrintDocumentInfo.CONTENT_TYPE_PHOTO
             val pageCount = if (isPdf) PrintDocumentInfo.PAGE_COUNT_UNKNOWN else 1
-            val info = PrintDocumentInfo.Builder(jobName).setContentType(contentType).setPageCount(pageCount).build()
+            val info =
+                PrintDocumentInfo
+                    .Builder(jobName)
+                    .setContentType(contentType)
+                    .setPageCount(pageCount)
+                    .build()
             callback.onLayoutFinished(info, newAttributes != oldAttributes)
         }
     }
