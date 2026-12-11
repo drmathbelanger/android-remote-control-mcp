@@ -40,7 +40,7 @@ class AppAdminInfoToolsTest {
             lastUpdateTime = 1000L,
             installer = "com.android.vending",
             state =
-                AppState("default", enabled = true, system = false, suspended = false, stopped = false, uid = 10123),
+                AppState("default", enabled = true, system = false, suspended = false, stopped = false, uid = 10_123),
             targetSdk = 34,
             minSdk = 26,
             permissions = listOf(AppPermissionState("a.CAMERA", true), AppPermissionState("a.SMS", false)),

@@ -67,8 +67,8 @@ class AppPackageInfoImpl
         ): List<AppUsage> =
             withContext(ioDispatcher) {
                 val usageStats = context.getSystemService(UsageStatsManager::class.java)
-                usageStats.queryAndAggregateUsageStats(beginMs, endMs).values.map {
-                    AppUsage(it.packageName, it.totalTimeInForeground, it.totalTimeVisible, it.lastTimeUsed)
+                usageStats.queryAndAggregateUsageStats(beginMs, endMs).values.map { stats ->
+                    AppUsage(stats.packageName, stats.totalTimeInForeground, stats.totalTimeVisible, stats.lastTimeUsed)
                 }
             }
 
