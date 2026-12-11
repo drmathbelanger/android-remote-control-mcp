@@ -49,7 +49,9 @@ A missing access is reported as a permission denied error that names the command
 
 ### The unlock PIN
 
-`android_unlock_with_pin` turns the screen on, brings up the PIN pad (swiping up, then asking Android for the credential prompt when needed), types the PIN key by key through the accessibility service, confirms it, and answers that the device is unlocked only once Android reports it unlocked. It reads the PIN pads of AOSP, Pixel and Samsung lock screens (System UI keys by view id, or by their digit labels). A pattern or password lock cannot be unlocked by this tool. A PIN that does not unlock is not retried: Android locks the device out after repeated failures.
+`android_unlock_with_pin` turns the screen on, brings up the PIN pad (swiping up, then asking Android for the credential prompt when needed), types the PIN key by key with accessibility clicks, confirms it, and answers that the device is unlocked only once Android reports it unlocked. It reads the System UI PIN pad by the view ids of its keys (AOSP and Pixel), or by labels that are exactly a digit and its letters. A pattern or password lock cannot be unlocked by this tool, and the device PIN is never typed into the SIM PIN prompt.
+
+A stored PIN that did not unlock the device (or was typed only in part) is not typed again until the device is seen unlocked or a PIN is saved again, since Android locks the device out after repeated failures; one call types at a time, and a second call made meanwhile fails at once.
 
 The PIN never goes through a tool: no tool receives it, returns it or logs it. It is set in the app, in Settings, Unlock PIN, or over adb, and kept encrypted with a key of the Android keystore:
 
