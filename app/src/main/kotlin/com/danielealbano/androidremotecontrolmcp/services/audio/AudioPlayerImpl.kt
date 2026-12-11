@@ -178,21 +178,20 @@ class AudioPlayerImpl
         private suspend fun awaitPrepared(
             mediaPlayer: MediaPlayer,
             token: Int,
-        ) =
-            suspendCancellableCoroutine { continuation ->
-                val isCurrent = synchronized(lock) { (token == generation).also { if (it) preparing = continuation } }
-                if (!isCurrent) {
-                    continuation.resumeWithException(McpToolException.ActionFailed(REPLACED))
-                } else {
-                    mediaPlayer.setOnPreparedListener { resumePrepare(token, null) }
-                    mediaPlayer.setOnErrorListener { _, what, extra ->
-                        val error = McpToolException.ActionFailed("Android cannot play this sound ($what, $extra)")
-                        resumePrepare(token, error)
-                        true
-                    }
-                    mediaPlayer.prepareAsync()
+        ) = suspendCancellableCoroutine { continuation ->
+            val isCurrent = synchronized(lock) { (token == generation).also { if (it) preparing = continuation } }
+            if (!isCurrent) {
+                continuation.resumeWithException(McpToolException.ActionFailed(REPLACED))
+            } else {
+                mediaPlayer.setOnPreparedListener { resumePrepare(token, null) }
+                mediaPlayer.setOnErrorListener { _, what, extra ->
+                    val error = McpToolException.ActionFailed("Android cannot play this sound ($what, $extra)")
+                    resumePrepare(token, error)
+                    true
                 }
+                mediaPlayer.prepareAsync()
             }
+        }
 
         private fun resumePrepare(
             token: Int,
