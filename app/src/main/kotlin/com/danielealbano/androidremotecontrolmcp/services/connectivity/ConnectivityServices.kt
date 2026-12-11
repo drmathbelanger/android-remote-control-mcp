@@ -10,6 +10,9 @@ interface ConnectivityStateProvider {
     /** The whole network state; the Wi-Fi part may wait up to a second for Android to report the connection. */
     suspend fun snapshot(): NetworkSnapshot
 
+    /** The default network, null when there is none. */
+    fun activeNetwork(): ActiveNetworkInfo?
+
     /** Whether the device has [radio]. Airplane mode and location are always there. */
     fun isSupported(radio: Radio): Boolean
 
@@ -69,8 +72,9 @@ interface NetworkSpeedTester {
 }
 
 /**
- * Hands a secret to an elevated command without writing it in the command line, which the shell log and the process
- * list keep: the secret goes to a file of the folder the app shares with the elevated shell, and the command reads it.
+ * Hands a secret to an elevated command without writing it in the command line, which the server log and the shell
+ * process list keep: the secret goes to a file of the folder the app shares with the elevated shell, and the command
+ * reads it (the secret is then only in the arguments of the running command, visible to the shell user and root).
  */
 interface ShellSecretFiles {
     /**

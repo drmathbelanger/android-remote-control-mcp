@@ -128,57 +128,59 @@ class ConnectivityStateProviderImpl
                 standard = ConnectivityNames.wifiStandard(info.wifiStandard),
             )
 
-        private fun activeNetwork(): ActiveNetworkInfo? {
+        override fun activeNetwork(): ActiveNetworkInfo? {
             val manager = connectivity ?: return null
             val network = manager.activeNetwork
             val caps = network?.let { manager.getNetworkCapabilities(it) }
             return if (network == null || caps == null) {
                 null
             } else {
-                activeNetworkOf(caps, manager.getLinkProperties(network))
+                NetworkInfoReaders.activeNetwork(caps, manager.getLinkProperties(network))
             }
         }
-
-        private fun activeNetworkOf(
-            caps: NetworkCapabilities,
-            link: LinkProperties?,
-        ): ActiveNetworkInfo =
-            ActiveNetworkInfo(
-                transports = TRANSPORTS.filter { caps.hasTransport(it.first) }.map { it.second },
-                validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
-                metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
-                interfaceName = link?.interfaceName,
-                addresses = link?.linkAddresses.orEmpty().map { it.toString() },
-                dnsServers = link?.dnsServers.orEmpty().mapNotNull { it.hostAddress },
-                privateDnsServer = link?.privateDnsServerName,
-                downlinkKbps = caps.linkDownstreamBandwidthKbps,
-                uplinkKbps = caps.linkUpstreamBandwidthKbps,
-            )
 
         private fun cellular(): CellularInfo? {
             val manager = telephony
             val hasTelephony = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
-            return if (manager == null || !hasTelephony) {
-                null
-            } else {
-                CellularInfo(
-                    operatorName = manager.networkOperatorName?.takeIf { it.isNotEmpty() },
-                    simOperatorName = manager.simOperatorName?.takeIf { it.isNotEmpty() },
-                    networkType = dataNetworkType(manager),
-                    roaming = manager.isNetworkRoaming,
-                    simState = ConnectivityNames.simState(manager.simState),
-                )
-            }
+            return if (manager == null || !hasTelephony) null else NetworkInfoReaders.cellular(manager)
         }
-
-        private fun dataNetworkType(manager: TelephonyManager): String? =
-            try {
-                ConnectivityNames.networkType(manager.dataNetworkType)
-            } catch (e: SecurityException) {
-                Log.d(TAG, "The data network type needs READ_PHONE_STATE", e)
-                null
-            }
     }
+
+/** Turns what the Android managers report into the connectivity models. */
+private object NetworkInfoReaders {
+    fun activeNetwork(
+        caps: NetworkCapabilities,
+        link: LinkProperties?,
+    ): ActiveNetworkInfo =
+        ActiveNetworkInfo(
+            transports = TRANSPORTS.filter { caps.hasTransport(it.first) }.map { it.second },
+            validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+            metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+            interfaceName = link?.interfaceName,
+            addresses = link?.linkAddresses.orEmpty().map { it.toString() },
+            dnsServers = link?.dnsServers.orEmpty().mapNotNull { it.hostAddress },
+            privateDnsServer = link?.privateDnsServerName,
+            downlinkKbps = caps.linkDownstreamBandwidthKbps,
+            uplinkKbps = caps.linkUpstreamBandwidthKbps,
+        )
+
+    fun cellular(manager: TelephonyManager): CellularInfo =
+        CellularInfo(
+            operatorName = manager.networkOperatorName?.takeIf { it.isNotEmpty() },
+            simOperatorName = manager.simOperatorName?.takeIf { it.isNotEmpty() },
+            networkType = dataNetworkType(manager),
+            roaming = manager.isNetworkRoaming,
+            simState = ConnectivityNames.simState(manager.simState),
+        )
+
+    private fun dataNetworkType(manager: TelephonyManager): String? =
+        try {
+            ConnectivityNames.networkType(manager.dataNetworkType)
+        } catch (e: SecurityException) {
+            Log.d(TAG, "The data network type needs READ_PHONE_STATE", e)
+            null
+        }
+}
 
 /** The network callback of [ConnectivityStateProviderImpl.wifiConnection], asking Android for the location fields. */
 private class WifiInfoCallback(

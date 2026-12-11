@@ -142,7 +142,7 @@ data class SpeedTestLimits(
  * @property bytes the bytes received
  * @property firstByteMillis the time from the request to the response headers
  * @property transferMillis the time spent receiving the body
- * @property stoppedBy `complete`, `size_limit` or `time_limit`
+ * @property stoppedBy `complete`, `size_limit`, `time_limit`, or `http_status` when the status was not a success
  */
 data class SpeedTestResult(
     val httpStatus: Int,

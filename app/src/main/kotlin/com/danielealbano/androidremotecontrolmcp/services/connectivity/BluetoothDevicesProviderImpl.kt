@@ -73,23 +73,13 @@ class BluetoothDevicesProviderImpl
                     .toMap()
             }
 
-        // A proxy that binds after the timeout is closed as soon as it binds (its deferred is failed by then), so none
-        // is leaked
         private suspend fun connectedAddresses(
             adapter: BluetoothAdapter,
             profile: Int,
         ): Set<String> {
-            val bound = CompletableDeferred<BluetoothProfile>()
-            val listener =
-                ProfileListener { proxy ->
-                    if (!bound.complete(proxy)) adapter.closeProfileProxy(profile, proxy)
-                }
-            val proxy =
-                if (adapter.getProfileProxy(context, listener, profile)) {
-                    withTimeoutOrNull(PROFILE_PROXY_TIMEOUT_MS) { bound.await() } ?: lateProxy(bound)
-                } else {
-                    null
-                }
+            val binding = ProfileBinding(adapter, profile)
+            val requested = adapter.getProfileProxy(context, binding, profile)
+            val proxy = if (requested) binding.await(PROFILE_PROXY_TIMEOUT_MS) else null
             if (proxy == null) return emptySet()
             return try {
                 proxy.connectedDevices.map { it.address }.toSet()
@@ -97,24 +87,49 @@ class BluetoothDevicesProviderImpl
                 adapter.closeProfileProxy(profile, proxy)
             }
         }
-
-        // The proxy bound between the timeout and now, or null once the deferred is failed for the listener to see
-        private suspend fun lateProxy(bound: CompletableDeferred<BluetoothProfile>): BluetoothProfile? =
-            if (bound.completeExceptionally(CancellationException("The profile proxy did not bind in time"))) {
-                null
-            } else {
-                bound.await()
-            }
     }
 
-/** A profile service listener that hands the bound proxy to [onBound]. */
-private class ProfileListener(
-    private val onBound: (BluetoothProfile) -> Unit,
+/**
+ * The binding of one profile proxy. Once [await] gave up (timeout or cancellation), a proxy that binds later is closed
+ * at once, and one bound before a cancellation is closed too, so none is leaked.
+ */
+private class ProfileBinding(
+    private val adapter: BluetoothAdapter,
+    private val profile: Int,
 ) : BluetoothProfile.ServiceListener {
+    private val lock = Any()
+    private val bound = CompletableDeferred<Unit>()
+    private var proxy: BluetoothProfile? = null
+    private var abandoned = false
+
     override fun onServiceConnected(
         profile: Int,
         proxy: BluetoothProfile,
-    ) = onBound(proxy)
+    ) {
+        val kept =
+            synchronized(lock) {
+                if (!abandoned) this.proxy = proxy
+                !abandoned
+            }
+        if (kept) bound.complete(Unit) else adapter.closeProfileProxy(this.profile, proxy)
+    }
 
     override fun onServiceDisconnected(profile: Int) = Unit
+
+    /** The proxy bound within [timeoutMs], or null; the caller closes it. */
+    suspend fun await(timeoutMs: Long): BluetoothProfile? =
+        try {
+            withTimeoutOrNull(timeoutMs) { bound.await() }
+            abandon()
+        } catch (e: CancellationException) {
+            abandon()?.let { adapter.closeProfileProxy(profile, it) }
+            throw e
+        }
+
+    // From now on a binding proxy is closed by onServiceConnected; returns the one bound before, if any
+    private fun abandon(): BluetoothProfile? =
+        synchronized(lock) {
+            abandoned = true
+            proxy
+        }
 }

@@ -56,7 +56,7 @@ class TestNetworkSpeedHandler(
         val limits = SpeedTestLimits(megabytes * BYTES_PER_MEGABYTE, seconds * MILLIS_PER_SECOND)
         val result = deps.speedTester.measure(url, limits)
         requireSuccessStatus(result.httpStatus)
-        val json = ConnectivityToolJson.speedTest(url, result, deps.state.snapshot().active)
+        val json = ConnectivityToolJson.speedTest(url, result, deps.state.activeNetwork())
         return McpToolUtils.untrustedTextResult(json.toString())
     }
 
