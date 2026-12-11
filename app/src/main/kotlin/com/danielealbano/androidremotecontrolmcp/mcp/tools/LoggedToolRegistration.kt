@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -173,6 +174,16 @@ class LoggedToolRegistrar internal constructor(
         { currentRequestHandlerExtra()?.requestId },
     )
 
+    // Every registered tool by its un-prefixed name, for the calls the app itself makes later (scheduled actions)
+    private val registeredHandlers = ConcurrentHashMap<String, suspend (CallToolRequest) -> CallToolResult>()
+
+    /**
+     * The handler of the tool registered as [toolName] (un-prefixed), wrapped in the same TOOL_CALL logging as a
+     * client's call; null when no tool of that name was registered (unknown, or turned off in Settings, MCP Tools).
+     */
+    fun registeredHandler(toolName: String): (suspend (CallToolRequest) -> CallToolResult)? =
+        registeredHandlers[toolName]
+
     /**
      * [Server.addTool] with per-call TOOL_CALL logging, cancellable by `notifications/cancelled` (see
      * [cancellableToolHandler]). [toolName] is the un-prefixed display name.
@@ -185,6 +196,8 @@ class LoggedToolRegistrar internal constructor(
         handler: suspend (CallToolRequest) -> CallToolResult,
     ) {
         val cancellable = cancellableToolHandler(inFlightToolCalls, currentRequestId, handler)
+        registeredHandlers[toolName] =
+            loggedToolHandler(serverLog, toolName, toolCallIndicator, toolUsageRecorder, cancellable)
         server.addTool(name = name, description = description, inputSchema = inputSchema) { request ->
             // The caller is bound to this request's session, whether the session runs the call inline or launches it
             val caller = inFlightToolCalls.callerOf(sessionId)
