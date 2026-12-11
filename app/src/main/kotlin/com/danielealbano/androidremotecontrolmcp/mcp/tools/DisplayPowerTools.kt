@@ -125,6 +125,7 @@ class GetScreenPowerStateHandler(
     @Suppress("UnusedParameter")
     suspend fun execute(arguments: JsonObject?): CallToolResult {
         val state = deps.power.state()
+        val pinConfigured = deps.lock.unlockPinStore.isConfigured()
         val json =
             buildJsonObject {
                 put("screen_on", state.interactive)
@@ -132,7 +133,7 @@ class GetScreenPowerStateHandler(
                 put("device_locked", state.deviceLocked)
                 put("lock_screen_secure", state.keyguardSecure)
                 put("device_secure", state.deviceSecure)
-                put("unlock_pin_configured", deps.lock.unlockPinStore.isConfigured())
+                put("unlock_pin_configured", pinConfigured)
                 deps.power.screenOnHoldRemainingMs()?.let { put("keep_screen_on_remaining_ms", it) }
             }
         return McpToolUtils.textResult(json.toString())

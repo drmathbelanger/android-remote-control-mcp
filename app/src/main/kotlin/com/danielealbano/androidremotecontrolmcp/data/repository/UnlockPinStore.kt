@@ -39,7 +39,9 @@ interface UnlockPinStore {
         const val MAX_PIN_LENGTH = 16
 
         /** Whether [pin] is 4 to 16 ASCII digits. */
-        fun isValidPin(pin: CharArray): Boolean =
-            pin.size in MIN_PIN_LENGTH..MAX_PIN_LENGTH && pin.all { it in '0'..'9' }
+        fun isValidPin(pin: CharArray): Boolean {
+            val digitsOnly = pin.all { it in '0'..'9' }
+            return digitsOnly && pin.size in MIN_PIN_LENGTH..MAX_PIN_LENGTH
+        }
     }
 }

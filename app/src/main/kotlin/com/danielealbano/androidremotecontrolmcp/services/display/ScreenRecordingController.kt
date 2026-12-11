@@ -42,7 +42,8 @@ class ScreenRecordingControllerImpl
         private val fileOperationProvider: FileOperationProvider,
     ) : ScreenRecordingController {
         override suspend fun start(request: ScreenRecordingRequest): ScreenRecordingStatus {
-            check(!session.isBusy()) { "A screen recording is already ${session.status.value.state.name.lowercase()}" }
+            val current = session.status.value.state
+            check(!session.isBusy()) { "A screen recording is already ${current.name.lowercase()}" }
             val uri = fileOperationProvider.createFileUri(request.locationId, request.path, MIME_TYPE)
             check(session.begin(request, uri)) { "A screen recording was started at the same time" }
             try {

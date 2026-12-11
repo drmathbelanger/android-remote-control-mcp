@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandR
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray

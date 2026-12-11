@@ -7,6 +7,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.provider.Settings
+import android.provider.Settings.System.ACCELEROMETER_ROTATION
+import android.provider.Settings.System.SCREEN_BRIGHTNESS
+import android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE
+import android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+import android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+import android.provider.Settings.System.SCREEN_OFF_TIMEOUT
+import android.provider.Settings.System.USER_ROTATION
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -24,14 +31,12 @@ class DisplaySettingsControllerImpl
 
         override fun snapshot(): DisplaySettingsSnapshot =
             DisplaySettingsSnapshot(
-                screenOffTimeoutMs = systemInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT),
-                autoRotate = systemInt(resolver, Settings.System.ACCELEROMETER_ROTATION)?.let { it != 0 },
-                userRotation = systemInt(resolver, Settings.System.USER_ROTATION),
-                brightness = systemInt(resolver, Settings.System.SCREEN_BRIGHTNESS),
+                screenOffTimeoutMs = systemInt(resolver, SCREEN_OFF_TIMEOUT),
+                autoRotate = systemInt(resolver, ACCELEROMETER_ROTATION)?.let { it != 0 },
+                userRotation = systemInt(resolver, USER_ROTATION),
+                brightness = systemInt(resolver, SCREEN_BRIGHTNESS),
                 autoBrightness =
-                    systemInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE)?.let {
-                        it == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                    },
+                    systemInt(resolver, SCREEN_BRIGHTNESS_MODE)?.let { it == SCREEN_BRIGHTNESS_MODE_AUTOMATIC },
                 nightMode = context.getSystemService(UiModeManager::class.java).nightMode,
                 darkActive =
                     (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -50,28 +55,24 @@ class DisplaySettingsControllerImpl
             context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
                 PackageManager.PERMISSION_GRANTED
 
-        override fun setScreenOffTimeout(timeoutMs: Int): Boolean =
-            putSystemInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, timeoutMs)
+        override fun setScreenOffTimeout(timeoutMs: Int): Boolean {
+            val key = SCREEN_OFF_TIMEOUT
+            return putSystemInt(resolver, key, timeoutMs)
+        }
 
-        override fun setAutoRotate(enabled: Boolean): Boolean =
-            putSystemInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (enabled) 1 else 0)
+        override fun setAutoRotate(enabled: Boolean): Boolean {
+            val value = if (enabled) 1 else 0
+            return putSystemInt(resolver, ACCELEROMETER_ROTATION, value)
+        }
 
-        override fun setUserRotation(rotation: Int): Boolean =
-            putSystemInt(resolver, Settings.System.USER_ROTATION, rotation)
+        override fun setUserRotation(rotation: Int): Boolean = putSystemInt(resolver, USER_ROTATION, rotation)
 
-        override fun setBrightness(level: Int): Boolean =
-            putSystemInt(resolver, Settings.System.SCREEN_BRIGHTNESS, level)
+        override fun setBrightness(level: Int): Boolean = putSystemInt(resolver, SCREEN_BRIGHTNESS, level)
 
-        override fun setAutoBrightness(enabled: Boolean): Boolean =
-            putSystemInt(
-                resolver,
-                Settings.System.SCREEN_BRIGHTNESS_MODE,
-                if (enabled) {
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-                } else {
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
-                },
-            )
+        override fun setAutoBrightness(enabled: Boolean): Boolean {
+            val mode = if (enabled) SCREEN_BRIGHTNESS_MODE_AUTOMATIC else SCREEN_BRIGHTNESS_MODE_MANUAL
+            return putSystemInt(resolver, SCREEN_BRIGHTNESS_MODE, mode)
+        }
 
         override fun setStayOnWhilePluggedIn(mask: Int): Boolean =
             try {

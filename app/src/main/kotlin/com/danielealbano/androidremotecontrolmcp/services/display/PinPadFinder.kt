@@ -68,7 +68,8 @@ object PinPadFinder {
     private fun digitsById(nodes: List<PadNode>): Map<Char, PadNode> {
         val digits = mutableMapOf<Char, PadNode>()
         for (node in nodes) {
-            val digit = node.viewId?.let { DIGIT_ID.matchEntire(it) }?.groupValues?.get(1)?.single()
+            val match = node.viewId?.let { DIGIT_ID.matchEntire(it) }
+            val digit = match?.groupValues?.get(1)?.single()
             if (digit != null && digit !in digits) digits[digit] = node
         }
         return digits

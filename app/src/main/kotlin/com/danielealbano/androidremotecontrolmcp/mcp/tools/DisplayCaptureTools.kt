@@ -81,10 +81,9 @@ class SaveScreenshotHandler(
         if (!capture.screenCaptureProvider.isScreenCaptureAvailable()) {
             throw McpToolException.PermissionDenied(ACCESSIBILITY_NOT_ENABLED)
         }
+        val captured = capture.screenCaptureProvider.captureScreenshotBitmap(null, null)
         val bitmap =
-            capture.screenCaptureProvider.captureScreenshotBitmap(null, null).getOrElse {
-                throw McpToolException.ActionFailed("Screenshot capture failed: ${it.message}", it)
-            }
+            captured.getOrElse { throw McpToolException.ActionFailed("Screenshot capture failed: ${it.message}", it) }
         val masked = capture.privacyMasker.mask(bitmap)
         try {
             val bytes = capture.screenshotWriter.write(locationId, path, masked, format, quality)

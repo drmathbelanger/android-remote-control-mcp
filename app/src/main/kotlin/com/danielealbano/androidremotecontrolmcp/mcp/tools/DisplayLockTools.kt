@@ -73,9 +73,8 @@ class DismissKeyguardHandler(
         }
         if (!deps.power.state().keyguardLocked) return McpToolUtils.textResult("No lock screen is showing")
         deps.power.wakeUp()
-        val outcome =
-            deps.lock.keyguard.requestDismiss()?.let { deps.lock.keyguard.awaitDismiss(it, waitMs) }
-                ?: KeyguardDismissOutcome.ERROR
+        val requestId = deps.lock.keyguard.requestDismiss()
+        val outcome = requestId?.let { deps.lock.keyguard.awaitDismiss(it, waitMs) } ?: KeyguardDismissOutcome.ERROR
         return McpToolUtils.textResult(answer(outcome))
     }
 
