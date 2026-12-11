@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.UnlockPinStore
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
 import dagger.hilt.android.AndroidEntryPoint
@@ -67,7 +68,14 @@ import javax.inject.Inject
  *   --ez allow_unverified_https_certs false \
  *   --ez block_local_network_downloads false \
  *   --ei download_timeout_seconds 60 \
- *   --es device_slug "my_pixel"
+ *   --es device_slug "my_pixel" \
+ *   --es unlock_pin "123456"
+ *
+ * # Remove the PIN unlock_with_pin types
+ * adb shell am broadcast \
+ *   -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
+ *   -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
+ *   --ez unlock_pin_clear true
  *
  * # Start the MCP server
  * adb shell am broadcast \
@@ -99,6 +107,9 @@ class AdbConfigReceiver : BroadcastReceiver() {
     @Inject
     lateinit var arcTunnelEnrollment: ArcTunnelEnrollment
 
+    @Inject
+    lateinit var unlockPinStore: UnlockPinStore
+
     // No in-code sender UID check is needed: the manifest gates this exported receiver behind
     // android:permission="android.permission.DUMP", which ActivityManager enforces against the
     // real binder calling UID. DUMP is held by the adb shell UID (com.android.shell) but is not
@@ -114,7 +125,13 @@ class AdbConfigReceiver : BroadcastReceiver() {
         Log.i(TAG, "onReceive called with action: ${intent.action}")
 
         val handler =
-            AdbConfigHandler(settingsRepository, storageLocationProvider, serverLogRepository, arcTunnelEnrollment)
+            AdbConfigHandler(
+                settingsRepository,
+                storageLocationProvider,
+                serverLogRepository,
+                arcTunnelEnrollment,
+                unlockPinStore = unlockPinStore,
+            )
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
