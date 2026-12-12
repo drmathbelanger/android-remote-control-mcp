@@ -54,12 +54,19 @@ data class PendingScreenRecording(
 
 /**
  * The one screen recording of the app, shared by [ScreenRecordingControllerImpl], [ScreenRecordingConsentActivity]
- * and [ScreenRecordingService]: its status, the request waiting for consent, and how to stop it.
+ * and [ScreenRecordingService]: its status, the request waiting for consent, how to stop it, and its file.
+ *
+ * A recording that fails leaves no unplayable file behind: [failed] deletes the file once the service has opened it
+ * for writing (its content is then the failed recording), or when it was an empty file created for this recording.
+ * A file that already had content and was never opened (consent refused or cancelled) is left as it was. When the
+ * deletion fails, the error says where the file was left.
  */
 @Singleton
 class ScreenRecordingSession
     @Inject
-    constructor() {
+    constructor(
+        private val fileRemover: RecordingFileRemover,
+    ) {
         private val lock = Any()
         private val mutableStatus = MutableStateFlow(ScreenRecordingStatus(ScreenRecordingState.IDLE))
 
@@ -68,6 +75,8 @@ class ScreenRecordingSession
 
         private var pending: PendingScreenRecording? = null
         private var stopAction: (() -> Unit)? = null
+        private var fileUri: Uri? = null
+        private var fileDisposable = false
 
         /** Whether a recording is waiting for consent or running. */
         fun isBusy(): Boolean =
@@ -83,6 +92,8 @@ class ScreenRecordingSession
                 val free = !isBusy()
                 if (free) {
                     pending = PendingScreenRecording(request, uri)
+                    fileUri = uri
+                    fileDisposable = fileRemover.isEmpty(uri)
                     mutableStatus.value =
                         ScreenRecordingStatus(
                             ScreenRecordingState.AWAITING_CONSENT,
@@ -92,6 +103,11 @@ class ScreenRecordingSession
                 }
                 free
             }
+
+        /** The service opened the file for writing: from now on a failure deletes it. */
+        fun outputOpened() {
+            synchronized(lock) { fileDisposable = true }
+        }
 
         /** The request waiting for consent, handed over once to the service. */
         fun takePending(): PendingScreenRecording? =
@@ -131,6 +147,7 @@ class ScreenRecordingSession
         ) {
             synchronized(lock) {
                 stopAction = null
+                fileUri = null
                 mutableStatus.value =
                     mutableStatus.value.copy(
                         state = ScreenRecordingState.FINISHED,
@@ -140,12 +157,25 @@ class ScreenRecordingSession
             }
         }
 
-        /** The recording could not start or failed, for [reason]. */
+        /** The recording could not start or failed, for [reason]; its unplayable file is deleted (see the class). */
         fun failed(reason: String) {
             synchronized(lock) {
                 pending = null
                 stopAction = null
-                mutableStatus.value = mutableStatus.value.copy(state = ScreenRecordingState.FAILED, error = reason)
+                val error = reason + disposeFile()
+                mutableStatus.value = mutableStatus.value.copy(state = ScreenRecordingState.FAILED, error = error)
+            }
+        }
+
+        /** Deletes the file of a failed recording when it holds nothing worth keeping; what to add to the error. */
+        private fun disposeFile(): String {
+            val uri = fileUri?.takeIf { fileDisposable }
+            fileUri = null
+            val where = "${mutableStatus.value.locationId}/${mutableStatus.value.path}"
+            return when {
+                uri == null -> ""
+                fileRemover.remove(uri) -> " The unplayable file was deleted."
+                else -> " A non-playable file was left at $where: delete it with delete_file."
             }
         }
 

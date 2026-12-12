@@ -156,6 +156,28 @@ class DisplayCaptureToolsTest {
             }
 
         @Test
+        fun `warns when the screen is off at the start`() =
+            runTest {
+                t.givenState(interactive = false)
+                coEvery { t.recording.start(any()) } returns recording
+
+                val text = displayTextOf(StartScreenRecordingHandler(t.deps).execute(fileArgs()))
+
+                assertTrue(text.startsWith(SCREEN_OFF_WARNING), text)
+                assertTrue(text.contains("\"state\":\"recording\""))
+            }
+
+        @Test
+        fun `does not warn when the screen is on`() =
+            runTest {
+                coEvery { t.recording.start(any()) } returns recording
+
+                val text = displayTextOf(StartScreenRecordingHandler(t.deps).execute(fileArgs()))
+
+                assertFalse(text.contains(SCREEN_OFF_WARNING))
+            }
+
+        @Test
         fun `tells how to answer the consent dialog while it waits`() =
             runTest {
                 val waiting = recording.copy(state = ScreenRecordingState.AWAITING_CONSENT)

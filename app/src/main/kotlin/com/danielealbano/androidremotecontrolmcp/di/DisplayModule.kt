@@ -11,11 +11,13 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.UnlockPinStoreI
 import com.danielealbano.androidremotecontrolmcp.services.display.AccessibilityLockScreenPad
 import com.danielealbano.androidremotecontrolmcp.services.display.DisplaySettingsController
 import com.danielealbano.androidremotecontrolmcp.services.display.DisplaySettingsControllerImpl
+import com.danielealbano.androidremotecontrolmcp.services.display.DocumentRecordingFileRemover
 import com.danielealbano.androidremotecontrolmcp.services.display.KeyguardController
 import com.danielealbano.androidremotecontrolmcp.services.display.KeyguardControllerImpl
 import com.danielealbano.androidremotecontrolmcp.services.display.LockScreenPad
 import com.danielealbano.androidremotecontrolmcp.services.display.PinUnlocker
 import com.danielealbano.androidremotecontrolmcp.services.display.PinUnlockerImpl
+import com.danielealbano.androidremotecontrolmcp.services.display.RecordingFileRemover
 import com.danielealbano.androidremotecontrolmcp.services.display.ScreenPowerController
 import com.danielealbano.androidremotecontrolmcp.services.display.ScreenPowerControllerImpl
 import com.danielealbano.androidremotecontrolmcp.services.display.ScreenRecordingController
@@ -77,6 +79,9 @@ abstract class DisplayModule {
 
     @Binds
     abstract fun bindScreenRecordingController(impl: ScreenRecordingControllerImpl): ScreenRecordingController
+
+    @Binds
+    abstract fun bindRecordingFileRemover(impl: DocumentRecordingFileRemover): RecordingFileRemover
 }
 
 /** Provides the dedicated DataStore of the encrypted unlock PIN. */
