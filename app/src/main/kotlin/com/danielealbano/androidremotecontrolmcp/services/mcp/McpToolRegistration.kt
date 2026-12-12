@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReferenceCountedToolCallIndicator
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAccountsHealthTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppAdminTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
@@ -231,4 +232,5 @@ fun registerDeviceFamilyTools(
     registerDeviceStatusTools(registrar, families.deviceStatus, toolNamePrefix, perms)
     registerTelephonyTools(registrar, families.telephony, privacy, toolNamePrefix, perms)
     registerConnectivityTools(registrar, families.connectivity, toolNamePrefix, perms)
+    registerAccountsHealthTools(registrar, families.accountsHealth, privacy, toolNamePrefix, perms)
 }

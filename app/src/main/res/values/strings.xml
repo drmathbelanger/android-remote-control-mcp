@@ -127,6 +127,8 @@
     <string name="mcp_tools_category_calls_advanced">Calls (Advanced)</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch) -->
     <string name="mcp_tools_category_connectivity">Connectivity</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (the phone's accounts and the health data of Health Connect, a product name) -->
+    <string name="mcp_tools_category_accounts_health">Accounts &amp; Health</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -603,6 +605,18 @@
     <string name="mcp_tool_set_nfc_enabled">Turn NFC On or Off</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns the phone's location (GPS) on or off -->
     <string name="mcp_tool_set_location_enabled">Turn Location On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the accounts of the phone -->
+    <string name="mcp_tool_list_accounts">List Accounts</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; tells whether Health Connect, a product name, is available and which read permissions the app holds -->
+    <string name="mcp_tool_get_health_connect_status">Get Health Connect Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the kinds of health data the app can read -->
+    <string name="mcp_tool_list_health_record_types">List Health Data Types</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads health records such as steps or sleep -->
+    <string name="mcp_tool_read_health_records">Read Health Records</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; computes daily or period totals and averages of health data -->
+    <string name="mcp_tool_aggregate_health_data">Aggregate Health Data</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens the Health Connect permission screen of the app -->
+    <string name="mcp_tool_open_health_permissions">Open Health Permissions</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->
@@ -611,6 +625,8 @@
     <string name="mcp_tool_param_audio">Include audio</string>
     <!-- Settings, MCP Tools: switch under the Get Location tool; on, the AI agent may wait for a new GPS position instead of the last known one -->
     <string name="mcp_tool_param_fresh_fix">Allow fresh GPS fix</string>
+    <!-- Settings, MCP Tools: switch under the List Accounts tool; on, the AI agent may also list the accounts Android hides from apps, through the elevated shell -->
+    <string name="mcp_tool_param_include_hidden">Include hidden accounts</string>
 
     <!-- Settings tab: more entries of the list of settings pages -->
     <!-- Settings tab: title of the Permissions entry, the page about Android permissions, and the title of that page -->

@@ -427,4 +427,19 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("list_dumpsys_services", R.string.mcp_tool_list_dumpsys_services),
             ),
         ),
+        ToolCategory(
+            R.string.mcp_tools_category_accounts_health,
+            listOf(
+                ToolEntry(
+                    "list_accounts",
+                    R.string.mcp_tool_list_accounts,
+                    listOf(ParamEntry("include_hidden", R.string.mcp_tool_param_include_hidden)),
+                ),
+                ToolEntry("get_health_connect_status", R.string.mcp_tool_get_health_connect_status),
+                ToolEntry("list_health_record_types", R.string.mcp_tool_list_health_record_types),
+                ToolEntry("read_health_records", R.string.mcp_tool_read_health_records),
+                ToolEntry("aggregate_health_data", R.string.mcp_tool_aggregate_health_data),
+                ToolEntry("open_health_permissions", R.string.mcp_tool_open_health_permissions),
+            ),
+        ),
     )
