@@ -2,11 +2,14 @@ package com.danielealbano.androidremotecontrolmcp.integration
 
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ALL_TOOL_CATEGORIES
+import com.danielealbano.androidremotecontrolmcp.services.accounts.DeviceAccountsReader
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.ApkStager
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.AppPackageInfo
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.AppShortcuts
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.PackageDialogs
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthConnectGateway
+import com.danielealbano.androidremotecontrolmcp.services.mcp.AccountsHealthToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AppAdminToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ConnectivityToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceFamilyToolDeps
@@ -119,6 +122,9 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
         )
 
+    val accountsReader: DeviceAccountsReader = mockk(relaxed = true)
+    val healthConnect: HealthConnectGateway = mockk(relaxed = true)
+
     val callLogWriter: CallLogWriter = mockk(relaxed = true)
     val ussdSender: UssdSender = mockk(relaxed = true)
     val inCallAudio: InCallAudioPlatform = mockk(relaxed = true)
@@ -200,6 +206,8 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
                 f.voicemails,
             ),
         connectivity = f.connectivity,
+        accountsHealth =
+            AccountsHealthToolDeps(f.accountsReader, f.healthConnect, f.elevated, deps.privacyModeManager),
     )
 }
 
@@ -368,6 +376,13 @@ val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
         "set_hotspot_enabled",
         "set_nfc_enabled",
         "set_location_enabled",
+        // Accounts & health
+        "list_accounts",
+        "get_health_connect_status",
+        "list_health_record_types",
+        "read_health_records",
+        "aggregate_health_data",
+        "open_health_permissions",
     )
 
 /** The checks every device family integration test makes on its Settings, MCP Tools categories. */
