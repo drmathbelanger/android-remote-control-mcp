@@ -47,13 +47,13 @@ class InputMethodControllerImpl
 
         override suspend fun showPicker(): PickerOutcome {
             if (!accessibilityServiceProvider.isReady()) return PickerOutcome.NO_ACCESSIBILITY
-            val baseline = PickerWindows.systemWindowIds(readWindows())
+            val baseline = PickerWindows.windowIds(readWindows())
             val request = InputMethodPickerSignal.begin()
             val started = startPickerScreen(request.id)
             if (!started) InputMethodPickerSignal.report(request.id, null)
             val seen =
                 started &&
-                    PickerWindows.awaitNewSystemWindow(baseline, PICKER_TIMEOUT_MS, ::readWindows) {
+                    PickerWindows.awaitNewPickerWindow(baseline, PICKER_TIMEOUT_MS, ::readWindows) {
                         request.result.isCompleted
                     }
             return when {
@@ -76,14 +76,14 @@ class InputMethodControllerImpl
                 .isSuccess
         }
 
-        /** The windows on the screen, each with its root node's package (read, then released). */
+        /** The windows on the screen, each with its root node's package (read, then released), focus and title. */
         private fun readWindows(): List<WindowSnapshot> =
             accessibilityServiceProvider.getAccessibilityWindows().map { window ->
                 val root = window.root
                 val packageName = root?.packageName?.toString()
                 @Suppress("DEPRECATION")
                 root?.recycle()
-                WindowSnapshot(window.id, packageName)
+                WindowSnapshot(window.id, packageName, window.isFocused, window.title?.toString())
             }
 
         private fun entryOf(
@@ -104,7 +104,7 @@ class InputMethodControllerImpl
             private const val TAG = "MCP:InputMethods"
 
             /** How long the picker screen has to start, get the focus and make Android show the picker. */
-            const val PICKER_TIMEOUT_MS = 5_000L
+            const val PICKER_TIMEOUT_MS = 6_000L
 
             /** How long to wait for the picker screen's report once no picker appeared. */
             const val REPORT_WAIT_MS = 1_500L

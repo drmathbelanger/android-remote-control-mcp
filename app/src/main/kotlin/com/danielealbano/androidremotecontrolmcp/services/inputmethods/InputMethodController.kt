@@ -54,8 +54,8 @@ interface InputMethodController {
 
     /**
      * Opens Android's keyboard picker from a transparent activity of this app (Android shows the picker only to the
-     * focused window), and reports [PickerOutcome.SHOWN] only once the accessibility service sees a new window of the
-     * system (package `android`), the picker, on the screen.
+     * focused window), and reports [PickerOutcome.SHOWN] only once the accessibility service sees the picker's window
+     * appear (a new window of package `android` up to Android 16, of System UI on Android 17: see [PickerWindows]).
      */
     suspend fun showPicker(): PickerOutcome
 }

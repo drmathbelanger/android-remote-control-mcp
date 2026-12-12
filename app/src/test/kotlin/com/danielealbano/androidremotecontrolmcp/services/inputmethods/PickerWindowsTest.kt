@@ -11,24 +11,42 @@ import org.junit.jupiter.api.Test
 @DisplayName("PickerWindows")
 class PickerWindowsTest {
     private val launcher = WindowSnapshot(1, "com.google.android.apps.nexuslauncher")
-    private val pickerScreen = WindowSnapshot(2, "com.danielealbano.androidremotecontrolmcp.gms.debug")
+    private val pickerScreen = WindowSnapshot(2, "com.danielealbano.androidremotecontrolmcp.gms.debug", focused = true)
     private val oldSystemDialog = WindowSnapshot(3, "android")
-    private val picker = WindowSnapshot(4, "android")
-    private val noRoot = WindowSnapshot(5, null)
+    private val systemPicker = WindowSnapshot(4, "android")
+    private val statusBar = WindowSnapshot(5, "com.android.systemui")
+    private val systemUiPicker = WindowSnapshot(6, "com.android.systemui", focused = true)
+    private val headsUp = WindowSnapshot(7, "com.android.systemui", focused = false)
+    private val titledPicker = WindowSnapshot(8, null, title = "IME Switcher Menu")
+    private val noRoot = WindowSnapshot(9, null)
 
     @Test
-    @DisplayName("keeps only the system server's windows")
-    fun systemWindowIds() {
-        assertEquals(setOf(3, 4), PickerWindows.systemWindowIds(listOf(launcher, oldSystemDialog, picker, noRoot)))
+    @DisplayName("recognizes the picker of Android 13 to 16 and of Android 17")
+    fun recognizesPickers() {
+        assertTrue(PickerWindows.isPickerWindow(systemPicker))
+        assertTrue(PickerWindows.isPickerWindow(systemUiPicker))
+        assertTrue(PickerWindows.isPickerWindow(titledPicker))
     }
 
     @Test
-    @DisplayName("a system window already on the screen, or an app window, is not the picker")
-    fun onlyNewSystemWindows() {
-        val baseline = setOf(oldSystemDialog.id)
+    @DisplayName("an app window, an unfocused System UI window or a window without root is not the picker")
+    fun rejectsOtherWindows() {
+        assertFalse(PickerWindows.isPickerWindow(launcher))
+        assertFalse(PickerWindows.isPickerWindow(pickerScreen))
+        assertFalse(PickerWindows.isPickerWindow(headsUp))
+        assertFalse(PickerWindows.isPickerWindow(noRoot))
+    }
 
-        assertFalse(PickerWindows.hasNewSystemWindow(baseline, listOf(launcher, pickerScreen, oldSystemDialog)))
-        assertTrue(PickerWindows.hasNewSystemWindow(baseline, listOf(launcher, oldSystemDialog, picker)))
+    @Test
+    @DisplayName("only a window that was not on the screen before the request counts")
+    fun onlyNewWindows() {
+        val before = listOf(launcher, oldSystemDialog, statusBar.copy(focused = true))
+        val baseline = PickerWindows.windowIds(before)
+
+        assertEquals(setOf(1, 3, 5), baseline)
+        assertFalse(PickerWindows.hasNewPickerWindow(baseline, before + pickerScreen + headsUp))
+        assertTrue(PickerWindows.hasNewPickerWindow(baseline, before + pickerScreen + systemUiPicker))
+        assertTrue(PickerWindows.hasNewPickerWindow(baseline, before + systemPicker))
     }
 
     @Test
@@ -38,10 +56,10 @@ class PickerWindowsTest {
             var reads = 0
             val read: () -> List<WindowSnapshot> = {
                 reads++
-                if (reads < 4) listOf(launcher, pickerScreen) else listOf(pickerScreen, picker)
+                if (reads < 4) listOf(launcher, pickerScreen) else listOf(launcher, systemUiPicker)
             }
 
-            val seen = PickerWindows.awaitNewSystemWindow(emptySet(), TIMEOUT_MS, read) { false }
+            val seen = PickerWindows.awaitNewPickerWindow(setOf(launcher.id), TIMEOUT_MS, read) { false }
 
             assertTrue(seen)
             assertEquals(4, reads)
@@ -52,7 +70,9 @@ class PickerWindowsTest {
     @DisplayName("gives up at the timeout when no picker window appears")
     fun timesOut() =
         runTest {
-            val seen = PickerWindows.awaitNewSystemWindow(emptySet(), TIMEOUT_MS, { listOf(pickerScreen) }) { false }
+            val read: () -> List<WindowSnapshot> = { listOf(pickerScreen, headsUp) }
+
+            val seen = PickerWindows.awaitNewPickerWindow(emptySet(), TIMEOUT_MS, read) { false }
 
             assertFalse(seen)
             assertEquals(TIMEOUT_MS, currentTime)
@@ -70,7 +90,7 @@ class PickerWindowsTest {
                 listOf(launcher)
             }
 
-            val seen = PickerWindows.awaitNewSystemWindow(emptySet(), TIMEOUT_MS, read) { closed }
+            val seen = PickerWindows.awaitNewPickerWindow(emptySet(), TIMEOUT_MS, read) { closed }
 
             assertFalse(seen)
             assertEquals(3, reads)
@@ -83,15 +103,15 @@ class PickerWindowsTest {
             var reads = 0
             val read: () -> List<WindowSnapshot> = {
                 reads++
-                if (reads == 1) listOf(launcher) else listOf(picker)
+                if (reads == 1) listOf(launcher) else listOf(titledPicker)
             }
 
-            val seen = PickerWindows.awaitNewSystemWindow(emptySet(), TIMEOUT_MS, read) { reads >= 1 }
+            val seen = PickerWindows.awaitNewPickerWindow(emptySet(), TIMEOUT_MS, read) { reads >= 1 }
 
             assertTrue(seen)
         }
 
     private companion object {
-        const val TIMEOUT_MS = 5_000L
+        const val TIMEOUT_MS = 6_000L
     }
 }
