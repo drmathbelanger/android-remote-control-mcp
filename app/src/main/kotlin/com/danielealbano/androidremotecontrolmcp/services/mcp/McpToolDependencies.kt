@@ -97,7 +97,7 @@ class ShellToolDeps
 
 /**
  * The device tool families: display and power, keys and automation, device settings, app administration, SMS, storage
- * and media, reminders and scheduling, device status and diagnostics, advanced calls.
+ * and media, reminders and scheduling, device status and diagnostics, advanced calls, connectivity.
  */
 class DeviceFamilyToolDeps
     @Inject
@@ -111,4 +111,5 @@ class DeviceFamilyToolDeps
         val reminders: RemindersToolDeps,
         val deviceStatus: DeviceStatusToolDeps,
         val telephony: TelephonyToolDeps,
+        val connectivity: ConnectivityToolDeps,
     )

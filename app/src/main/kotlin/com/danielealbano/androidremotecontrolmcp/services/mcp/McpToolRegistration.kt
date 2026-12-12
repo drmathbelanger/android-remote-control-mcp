@@ -12,6 +12,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagement
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerConnectivityTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDeviceSettingsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDeviceStatusTools
@@ -229,4 +230,5 @@ fun registerDeviceFamilyTools(
     registerRemindersTools(registrar, families.reminders, toolNamePrefix, perms)
     registerDeviceStatusTools(registrar, families.deviceStatus, toolNamePrefix, perms)
     registerTelephonyTools(registrar, families.telephony, privacy, toolNamePrefix, perms)
+    registerConnectivityTools(registrar, families.connectivity, toolNamePrefix, perms)
 }

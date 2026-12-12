@@ -125,6 +125,8 @@
     <string name="mcp_tools_category_device_status">Device Status &amp; Diagnostics</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail) -->
     <string name="mcp_tools_category_calls_advanced">Calls (Advanced)</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch) -->
+    <string name="mcp_tools_category_connectivity">Connectivity</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -567,6 +569,40 @@
     <string name="mcp_tool_delete_voicemail">Delete Voicemail</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the voicemail number of the SIM -->
     <string name="mcp_tool_get_voicemail_number">Get Voicemail Number</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the phone's network state -->
+    <string name="mcp_tool_get_network_state">Get Network State</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; measures the download speed -->
+    <string name="mcp_tool_test_network_speed">Test Network Speed</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns Wi-Fi on or off -->
+    <string name="mcp_tool_set_wifi_enabled">Turn Wi-Fi On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the Wi-Fi networks around -->
+    <string name="mcp_tool_scan_wifi_networks">Scan Wi-Fi Networks</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the saved Wi-Fi networks -->
+    <string name="mcp_tool_list_saved_wifi_networks">List Saved Wi-Fi Networks</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; connects to a Wi-Fi network -->
+    <string name="mcp_tool_connect_wifi">Connect to Wi-Fi</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; disconnects from Wi-Fi -->
+    <string name="mcp_tool_disconnect_wifi">Disconnect from Wi-Fi</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; forgets a saved Wi-Fi network -->
+    <string name="mcp_tool_forget_wifi_network">Forget Wi-Fi Network</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns Bluetooth on or off -->
+    <string name="mcp_tool_set_bluetooth_enabled">Turn Bluetooth On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the paired Bluetooth devices -->
+    <string name="mcp_tool_list_bluetooth_devices">List Bluetooth Devices</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; connects a paired Bluetooth device -->
+    <string name="mcp_tool_connect_bluetooth_device">Connect Bluetooth Device</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; disconnects a paired Bluetooth device -->
+    <string name="mcp_tool_disconnect_bluetooth_device">Disconnect Bluetooth Device</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns mobile data on or off -->
+    <string name="mcp_tool_set_mobile_data_enabled">Turn Mobile Data On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns airplane mode on or off -->
+    <string name="mcp_tool_set_airplane_mode">Turn Airplane Mode On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; starts or stops a Wi-Fi hotspot -->
+    <string name="mcp_tool_set_hotspot_enabled">Turn Hotspot On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns NFC on or off -->
+    <string name="mcp_tool_set_nfc_enabled">Turn NFC On or Off</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns the phone's location (GPS) on or off -->
+    <string name="mcp_tool_set_location_enabled">Turn Location On or Off</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->

@@ -215,6 +215,28 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
             ),
         ),
         ToolCategory(
+            R.string.mcp_tools_category_connectivity,
+            listOf(
+                ToolEntry("get_network_state", R.string.mcp_tool_get_network_state),
+                ToolEntry("test_network_speed", R.string.mcp_tool_test_network_speed),
+                ToolEntry("set_wifi_enabled", R.string.mcp_tool_set_wifi_enabled),
+                ToolEntry("scan_wifi_networks", R.string.mcp_tool_scan_wifi_networks),
+                ToolEntry("list_saved_wifi_networks", R.string.mcp_tool_list_saved_wifi_networks),
+                ToolEntry("connect_wifi", R.string.mcp_tool_connect_wifi),
+                ToolEntry("disconnect_wifi", R.string.mcp_tool_disconnect_wifi),
+                ToolEntry("forget_wifi_network", R.string.mcp_tool_forget_wifi_network),
+                ToolEntry("set_bluetooth_enabled", R.string.mcp_tool_set_bluetooth_enabled),
+                ToolEntry("list_bluetooth_devices", R.string.mcp_tool_list_bluetooth_devices),
+                ToolEntry("connect_bluetooth_device", R.string.mcp_tool_connect_bluetooth_device),
+                ToolEntry("disconnect_bluetooth_device", R.string.mcp_tool_disconnect_bluetooth_device),
+                ToolEntry("set_mobile_data_enabled", R.string.mcp_tool_set_mobile_data_enabled),
+                ToolEntry("set_airplane_mode", R.string.mcp_tool_set_airplane_mode),
+                ToolEntry("set_hotspot_enabled", R.string.mcp_tool_set_hotspot_enabled),
+                ToolEntry("set_nfc_enabled", R.string.mcp_tool_set_nfc_enabled),
+                ToolEntry("set_location_enabled", R.string.mcp_tool_set_location_enabled),
+            ),
+        ),
+        ToolCategory(
             R.string.mcp_tools_category_sharing,
             listOf(
                 ToolEntry("get_shared_content", R.string.mcp_tool_get_shared_content),

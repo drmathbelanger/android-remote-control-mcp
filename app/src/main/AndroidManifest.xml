@@ -115,6 +115,9 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
 
+    <!-- Connectivity tools: the paired Bluetooth devices and their connection state -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <!-- Foreground service type for Event Channel (location for geofence/WiFi) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
