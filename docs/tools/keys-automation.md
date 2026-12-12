@@ -1,6 +1,6 @@
 # Keys, input methods and automation
 
-These nine tools press any Android key, manage the keyboards (input methods) and start automations: a Tasker task or the phone's voice assistant. Settings, MCP Tools lists them in two categories, Keys & input methods (the first six) and Automation (the last three). Tools that need the elevated shell run their command through the same rules as `android_shell_exec` with `elevated: true` (Settings, Shell, Allow elevated commands, then Shizuku or root, the blocklist, the allowlist or an approval on the phone, and the server log), see [the shell tool reference](shell.md).
+These nine tools press any Android key, manage the keyboards (input methods) and start automations: a Tasker task or the phone's voice assistant. Settings, MCP Tools lists them in two categories, Keys & Input Methods (the first six) and Automation (the last three). Tools that need the elevated shell run their command through the same rules as `android_shell_exec` with `elevated: true` (Settings, Shell, Allow elevated commands, then Shizuku or root, the blocklist, the allowlist or an approval on the phone, and the server log), see [the shell tool reference](shell.md).
 
 ## `android_press_key_code`
 
