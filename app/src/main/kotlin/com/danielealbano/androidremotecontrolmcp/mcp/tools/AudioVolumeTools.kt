@@ -6,12 +6,15 @@ import com.danielealbano.androidremotecontrolmcp.services.audio.AudioController
 import com.danielealbano.androidremotecontrolmcp.services.audio.AudioStream
 import com.danielealbano.androidremotecontrolmcp.services.audio.DndMode
 import com.danielealbano.androidremotecontrolmcp.services.audio.RingerMode
+import com.danielealbano.androidremotecontrolmcp.services.audio.StreamVolume
 import com.danielealbano.androidremotecontrolmcp.services.audio.VolumeDirection
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import javax.inject.Inject
 
 private val STREAMS = AudioStream.entries.map { it.key }
@@ -19,6 +22,45 @@ private const val STREAM_DESCRIPTION =
     "Audio stream: music (media), ring, notification, alarm, voice_call, system, dtmf or accessibility"
 private const val SHOW_UI_DESCRIPTION = "Show Android's volume panel. Default: false"
 private const val DND_NOTE = "Silencing the ring or notification stream needs Do Not Disturb access."
+private const val ALSO_CHANGED_NOTE =
+    "also_changed lists the other streams Android moved with it (some phones tie accessibility to music)."
+
+/** Every stream's volume, to tell afterwards which ones a change moved besides the stream asked for. */
+private fun AudioController.allVolumes(): Map<AudioStream, StreamVolume> {
+    val streams = AudioStream.entries
+    return streams.associateWith { streamVolume(it) }
+}
+
+/**
+ * The result of a volume change of [result]'s stream: its volume, [requested] when given, and `also_changed`, the other
+ * streams whose volume or mute moved from [before], since Android ties some streams to others.
+ */
+private fun volumeChangeResult(
+    audio: AudioController,
+    before: Map<AudioStream, StreamVolume>,
+    result: StreamVolume,
+    requested: Int?,
+): CallToolResult {
+    val moved =
+        audio.allVolumes().values.filter { now ->
+            val was = before[now.stream]
+            now.stream != result.stream && was != null && (was.current != now.current || was.muted != now.muted)
+        }
+    val json =
+        buildJsonObject {
+            AudioToolJson.streamVolume(result).forEach { (key, value) -> put(key, value) }
+            requested?.let { put("requested", it) }
+            putJsonArray("also_changed") {
+                moved.forEach { now ->
+                    addJsonObject {
+                        AudioToolJson.streamVolume(now).forEach { (key, value) -> put(key, value) }
+                        before[now.stream]?.let { put("previous", it.current) }
+                    }
+                }
+            }
+        }
+    return McpToolUtils.textResult(json.toString())
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // get_audio_state
@@ -75,7 +117,8 @@ class SetVolumeHandler
                 throw McpToolException.InvalidParams("Give exactly one of 'level' and 'percent'")
             }
             val showUi = McpToolUtils.optionalBoolean(arguments, "show_ui", false)
-            val range = audio.streamVolume(stream)
+            val before = audio.allVolumes()
+            val range = before.getValue(stream)
             val index =
                 if (level != null) {
                     AudioArguments.requireInRange(level, "level", range.min.toLong()..range.max.toLong())
@@ -85,13 +128,7 @@ class SetVolumeHandler
                     AudioArguments.requireInRange(wanted, "percent", 0L..PERCENT_MAX)
                     AudioToolJson.volumeIndex(wanted.toInt(), range.min, range.max)
                 }
-            val applied = AudioToolJson.streamVolume(audio.setVolume(stream, index, showUi))
-            val json =
-                buildJsonObject {
-                    applied.forEach { (key, value) -> put(key, value) }
-                    put("requested", index)
-                }
-            return McpToolUtils.textResult(json.toString())
+            return volumeChangeResult(audio, before, audio.setVolume(stream, index, showUi), index)
         }
 
         fun register(
@@ -102,7 +139,7 @@ class SetVolumeHandler
                 TOOL_NAME,
                 toolNamePrefix,
                 "Sets a stream's volume to a level (an index of its range, see get_audio_state) or a percent. " +
-                    "Returns the volume Android applied. $DND_NOTE",
+                    "Returns the volume Android applied. $ALSO_CHANGED_NOTE $DND_NOTE",
                 ToolSchema(
                     properties =
                         buildJsonObject {
@@ -139,8 +176,8 @@ class AdjustVolumeHandler
             val steps = McpToolUtils.optionalLong(arguments, "steps", 1L)
             AudioArguments.requireInRange(steps, "steps", 1L..MAX_STEPS)
             val showUi = McpToolUtils.optionalBoolean(arguments, "show_ui", false)
-            val result = audio.adjustVolume(stream, direction, steps.toInt(), showUi)
-            return McpToolUtils.textResult(AudioToolJson.streamVolume(result).toString())
+            val before = audio.allVolumes()
+            return volumeChangeResult(audio, before, audio.adjustVolume(stream, direction, steps.toInt(), showUi), null)
         }
 
         fun register(
@@ -151,7 +188,7 @@ class AdjustVolumeHandler
                 TOOL_NAME,
                 toolNamePrefix,
                 "Raises or lowers a stream's volume by steps, or mutes, unmutes or toggles its mute. " +
-                    "Returns the resulting volume. $DND_NOTE",
+                    "Returns the resulting volume. $ALSO_CHANGED_NOTE $DND_NOTE",
                 ToolSchema(
                     properties =
                         buildJsonObject {
