@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.services.media.MediaKind
 import com.danielealbano.androidremotecontrolmcp.services.media.MediaLibrary
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.MediaRouteController
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.MediaRouteInfo
+import com.danielealbano.androidremotecontrolmcp.services.mediaroute.OutputSwitcherOutcome
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.RouteSelection
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.RouteSelectionOutcome
 import com.danielealbano.androidremotecontrolmcp.services.printing.PrintKind
@@ -28,6 +29,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 private const val PDF = "/storage/emulated/0/Download/My Report.pdf"
+private const val SWITCHER = "output_switcher"
 
 private fun stat(
     path: String,
@@ -201,17 +204,50 @@ class FilesMediaPrintCastToolsTest {
             }
 
         @Test
-        fun `open_cast_settings opens the asked screen and fails when it cannot`() {
-            val handler = OpenCastSettingsHandler(routes)
-            every { routes.openCastSettings() } returns false
-            every { routes.openOutputSwitcher() } returns true
+        fun `open_cast_settings opens the asked screen and fails when it cannot`() =
+            runTest {
+                val handler = OpenCastSettingsHandler(routes)
+                every { routes.openCastSettings() } returns false
+                coEvery { routes.openOutputSwitcher() } returns OutputSwitcherOutcome.SHOWN
 
-            val opened = handler.execute(toolArgs("screen" to "output_switcher"))
+                val opened = handler.execute(toolArgs("screen" to SWITCHER))
 
-            assertTrue(opened.firstText().contains("output_switcher screen is open"))
-            val error = assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
-            assertTrue(error.message.orEmpty().contains("output_switcher"))
-            assertThrows<McpToolException.InvalidParams> { handler.execute(toolArgs("screen" to "bluetooth")) }
-        }
+                assertTrue(opened.firstText().contains("output_switcher screen is open"))
+                val error = assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+                assertTrue(error.message.orEmpty().contains("try screen: output_switcher"))
+                assertThrows<McpToolException.InvalidParams> { handler.execute(toolArgs("screen" to "bluetooth")) }
+            }
+
+        @Test
+        fun `the output switcher names Android 14 only when the device is older`() =
+            runTest {
+                val handler = OpenCastSettingsHandler(routes)
+                coEvery { routes.openOutputSwitcher() } returns OutputSwitcherOutcome.UNSUPPORTED
+
+                val error =
+                    assertThrows<McpToolException.ActionFailed> { handler.execute(toolArgs("screen" to SWITCHER)) }
+
+                assertTrue(error.message.orEmpty().contains("Android 14 or later"))
+            }
+
+        @Test
+        fun `the output switcher gives the real reason on Android 14 and later`() =
+            runTest {
+                val handler = OpenCastSettingsHandler(routes)
+                val reasons =
+                    mapOf(
+                        OutputSwitcherOutcome.NOT_STARTED to "only for an app in the foreground",
+                        OutputSwitcherOutcome.REFUSED to "although the app's activity was in the foreground",
+                    )
+
+                for ((outcome, reason) in reasons) {
+                    coEvery { routes.openOutputSwitcher() } returns outcome
+                    val error =
+                        assertThrows<McpToolException.ActionFailed> { handler.execute(toolArgs("screen" to SWITCHER)) }
+                    val message = error.message.orEmpty()
+                    assertTrue(message.contains(reason), message)
+                    assertFalse(message.contains("Android 14"), message)
+                }
+            }
     }
 }

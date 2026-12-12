@@ -19,7 +19,11 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementF
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementInfo
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.FindBy
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WindowData
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ClipboardRead
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ClipboardReadActivity
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ClipboardReader
 import com.danielealbano.androidremotecontrolmcp.testutil.PrivacyToolTestDoubles
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -137,17 +141,14 @@ class UtilityToolsTest {
     @Nested
     @DisplayName("GetClipboardTool")
     inner class GetClipboardToolTests {
-        private val tool = GetClipboardTool(mockAccessibilityServiceProvider, PrivacyToolTestDoubles.passthroughGate())
+        private val reader = mockk<ClipboardReader>()
+        private val tool =
+            GetClipboardTool(mockAccessibilityServiceProvider, PrivacyToolTestDoubles.passthroughGate(), reader)
 
         @Test
         fun `returns clipboard text`() =
             runTest {
-                val mockClip = mockk<ClipData>()
-                val mockItem = mockk<ClipData.Item>()
-                every { mockClipboardManager.primaryClip } returns mockClip
-                every { mockClip.itemCount } returns 1
-                every { mockClip.getItemAt(0) } returns mockItem
-                every { mockItem.text } returns "copied text"
+                coEvery { reader.read(mockContext) } returns ClipboardRead.Text("copied text")
 
                 val result = tool.execute(null)
                 val text = extractTextContent(result)
@@ -158,7 +159,7 @@ class UtilityToolsTest {
         @Test
         fun `returns null when clipboard empty`() =
             runTest {
-                every { mockClipboardManager.primaryClip } returns null
+                coEvery { reader.read(mockContext) } returns ClipboardRead.Text(null)
 
                 val result = tool.execute(null)
                 val text = extractTextContent(result)
@@ -167,6 +168,41 @@ class UtilityToolsTest {
                     parsed["text"]?.jsonPrimitive?.content == null ||
                         parsed["text"]?.jsonPrimitive?.content == "null",
                 )
+            }
+
+        @Test
+        fun `a refused read is an error that says why, not an empty clipboard`() =
+            runTest {
+                coEvery { reader.read(mockContext) } returns ClipboardRead.Failed(ClipboardReadActivity.NO_FOCUS)
+
+                val error = assertThrows<McpToolException.ActionFailed> { tool.execute(null) }
+
+                assertTrue(error.message!!.contains("Android refused the read"))
+            }
+
+        @Test
+        fun `needs the accessibility service`() =
+            runTest {
+                every { mockAccessibilityServiceProvider.getContext() } returns null
+
+                assertThrows<McpToolException.PermissionDenied> { tool.execute(null) }
+            }
+
+        @Test
+        fun `reads the clipboard directly with the default reader when it holds text`() =
+            runTest {
+                val mockClip = mockk<ClipData>()
+                val mockItem = mockk<ClipData.Item>()
+                every { mockClipboardManager.primaryClip } returns mockClip
+                every { mockClip.itemCount } returns 1
+                every { mockClip.getItemAt(0) } returns mockItem
+                every { mockItem.text } returns "copied text"
+                val defaultTool =
+                    GetClipboardTool(mockAccessibilityServiceProvider, PrivacyToolTestDoubles.passthroughGate())
+
+                val parsed =
+                    Json.parseToJsonElement(stripUntrustedWarning(extractTextContent(defaultTool.execute(null))))
+                assertEquals("copied text", parsed.jsonObject["text"]?.jsonPrimitive?.content)
             }
     }
 

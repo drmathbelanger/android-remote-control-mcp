@@ -215,4 +215,46 @@ class CallActionToolsTest {
             assertEquals("Calls permission is not granted", permission.message)
             assertTrue(permission.cause == null)
         }
+
+    @Test
+    fun `place call refuses USSD and MMI codes`() =
+        runTest {
+            val tools = CallToolFixture(this)
+            val rule =
+                "number: USSD and MMI codes (starting with * or #, or ending with #) are refused: send a USSD code " +
+                    "with android_send_ussd"
+            listOf(
+                "*123#",
+                "*100#",
+                "*#06#",
+                "**21*5551234#",
+                "#31#5551234",
+                "*67 555 555 0100",
+                "1234#",
+                " * 123 # ",
+                "x*123#",
+                "#",
+            ).forEachIndexed { index, number ->
+                val error = tools.failure(CallToolNames.PLACE, place("m$index", number = number))
+                assertEquals(rule, assertInstanceOf(McpToolException.InvalidParams::class.java, error).message)
+            }
+            coVerify(exactly = 0) { tools.manager.placeCall(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `place call keeps numbers with pauses and tones`() =
+        runTest {
+            val tools = CallToolFixture(this)
+            tools.placeReturns(CallActionStatus.DIALING)
+            listOf(
+                "+15555550100",
+                "(555) 555-0100",
+                "+15555550100,,1234#",
+                "5555550100;1#",
+                "+1-555-555-0100,*9",
+            ).forEachIndexed { index, number ->
+                tools.call(CallToolNames.PLACE, place("n$index", number = number))
+                coVerify { tools.manager.placeCall(number, null, false, any()) }
+            }
+        }
 }

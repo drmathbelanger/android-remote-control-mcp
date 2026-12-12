@@ -427,6 +427,26 @@
             </intent-filter>
         </receiver>
 
+        <!-- Storage & media: brought to the foreground to show the media output switcher (open_cast_settings), which
+             Android 14+ shows only for an app in the foreground -->
+        <activity
+            android:name=".services.mediaroute.OutputSwitcherTrampolineActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true" />
+
+        <!-- get_clipboard: transparent screen that has the window focus, which Android 17 requires to read the
+             clipboard -->
+        <activity
+            android:name=".services.clipboard.ClipboardReadActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- SMS & MMS: serves an outgoing MMS PDU to the phone process, through a URI grant only -->
         <provider
             android:name=".services.sms.MmsPduProvider"
