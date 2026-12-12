@@ -138,6 +138,11 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
+    <!-- Audio tools: vibration, Do Not Disturb, microphone recording in the background -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+
     <!-- Connectivity tools: the paired Bluetooth devices and their connection state -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
@@ -172,6 +177,10 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.VOICE_COMMAND" />
+        </intent>
+        <!-- Audio tools: the text-to-speech engine, a service of another app -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 
@@ -355,6 +364,21 @@
             android:name=".services.display.ScreenRecordingService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- Audio tools: the foreground service a microphone recording runs in (Android 14+ requires the type) -->
+        <service
+            android:name=".services.audio.AudioRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Audio tools: brings the app forward for a moment to start the recording service, then closes -->
+        <activity
+            android:name=".services.audio.AudioRecordingTrampolineActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Keys and automation: transparent screen that opens Android's keyboard picker -->
         <activity

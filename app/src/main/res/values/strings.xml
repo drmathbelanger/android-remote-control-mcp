@@ -129,6 +129,8 @@
     <string name="mcp_tools_category_connectivity">Connectivity</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (the phone's accounts and the health data of Health Connect, a product name) -->
     <string name="mcp_tools_category_accounts_health">Accounts &amp; Health</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (the phone's sound: volume, media players, speech, microphone, vibration) -->
+    <string name="mcp_tools_category_audio">Audio &amp; Media</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -617,6 +619,44 @@
     <string name="mcp_tool_aggregate_health_data">Aggregate Health Data</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; opens the Health Connect permission screen of the app -->
     <string name="mcp_tool_open_health_permissions">Open Health Permissions</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the volumes, the ringer mode and Do Not Disturb -->
+    <string name="mcp_tool_get_audio_state">Get Audio State</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sets the volume of a sound stream -->
+    <string name="mcp_tool_set_volume">Set Volume</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; raises, lowers or mutes a sound stream -->
+    <string name="mcp_tool_adjust_volume">Adjust Volume</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sets the ringer to normal, vibrate or silent -->
+    <string name="mcp_tool_set_ringer_mode">Set Ringer Mode</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the Do Not Disturb mode -->
+    <string name="mcp_tool_get_do_not_disturb">Get Do Not Disturb</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; sets the Do Not Disturb mode -->
+    <string name="mcp_tool_set_do_not_disturb">Set Do Not Disturb</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the apps playing media and what they play -->
+    <string name="mcp_tool_list_media_sessions">List Media Sessions</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; plays, pauses or skips in a media app -->
+    <string name="mcp_tool_media_control">Media Control</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; plays a sound file or stream -->
+    <string name="mcp_tool_play_audio">Play Audio</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops the sound it plays -->
+    <string name="mcp_tool_stop_audio">Stop Audio</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the state of the sound it plays -->
+    <string name="mcp_tool_get_audio_playback_state">Get Audio Playback State</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads a text aloud -->
+    <string name="mcp_tool_speak_text">Speak Text</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops reading aloud -->
+    <string name="mcp_tool_stop_speaking">Stop Speaking</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the voices that read text aloud -->
+    <string name="mcp_tool_list_tts_voices">List Text-to-Speech Voices</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; starts recording the microphone to a file -->
+    <string name="mcp_tool_start_audio_recording">Start Audio Recording</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops recording the microphone -->
+    <string name="mcp_tool_stop_audio_recording">Stop Audio Recording</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the state of the microphone recording -->
+    <string name="mcp_tool_get_audio_recording_state">Get Audio Recording State</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; makes the phone vibrate -->
+    <string name="mcp_tool_vibrate">Vibrate</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; stops the vibration -->
+    <string name="mcp_tool_cancel_vibration">Cancel Vibration</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->
@@ -2202,4 +2242,8 @@
     <string name="notification_channel_agent_notifications_high_name">Agent notifications, urgent</string>
     <!-- Android Settings, Notifications: description of the three Agent notifications categories -->
     <string name="notification_channel_agent_notifications_description">Notifications and reminders an AI agent posted on this phone through the MCP server</string>
+
+    <!-- Audio and media tools: the microphone recording notification -->
+    <!-- Title of the notification shown while an AI agent records the microphone through the audio tools -->
+    <string name="audio_recording_notification_title">Recording audio for the MCP server</string>
 </resources>
