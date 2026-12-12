@@ -62,13 +62,43 @@ class AppAdminStateToolsTest {
         }
 
     @Test
-    fun `clear_app_cache runs pm clear --cache-only`() =
+    fun `clear_app_cache runs pm clear --cache-only under a timeout`() =
         runTest {
             fixture.elevatedReturns("Success\n")
 
-            ClearAppCacheHandler(fixture.deps).execute(args("package_id" to PACKAGE))
+            val result = ClearAppCacheHandler(fixture.deps).execute(args("package_id" to PACKAGE))
 
-            coVerify { fixture.elevated.run("pm clear --user 0 --cache-only '$PACKAGE'", any()) }
+            assertEquals("The cache of '$PACKAGE' was deleted.", text(result))
+            coVerify { fixture.elevated.run("timeout 12 pm clear --user 0 --cache-only '$PACKAGE'", any()) }
+        }
+
+    @Test
+    fun `clear_app_cache says Android did not answer when the timeout stopped pm`() =
+        runTest {
+            fixture.elevatedReturns("", exitCode = 124)
+
+            val error =
+                assertThrows<McpToolException.Timeout> {
+                    ClearAppCacheHandler(fixture.deps).execute(args("package_id" to PACKAGE))
+                }
+
+            val message = error.message.orEmpty()
+            assertTrue(message.contains("did not answer"))
+            assertTrue(message.contains("root"))
+            assertTrue(message.contains("android.settings.APPLICATION_DETAILS_SETTINGS"))
+            assertTrue(message.contains("package:$PACKAGE"))
+        }
+
+    @Test
+    fun `clear_app_cache fails with the output on another non-zero exit`() =
+        runTest {
+            fixture.elevatedReturns("Failed\n", exitCode = 1)
+
+            val error =
+                assertThrows<McpToolException.ActionFailed> {
+                    ClearAppCacheHandler(fixture.deps).execute(args("package_id" to PACKAGE))
+                }
+            assertTrue(error.message.orEmpty().contains("exit 1"))
         }
 
     @Test

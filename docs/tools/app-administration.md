@@ -47,7 +47,7 @@ Returns an installed app's version, install and update times, installer, enabled
 
 ## `android_clear_app_data` and `android_clear_app_cache`
 
-`android_clear_app_data` deletes all data of an app, as "Clear storage" in Android settings (`pm clear`), and stops it; it cannot be undone. `android_clear_app_cache` deletes only its cache (`pm clear --cache-only`). Both take `package_id` and are elevated.
+`android_clear_app_data` deletes all data of an app, as "Clear storage" in Android settings (`pm clear`), and stops it; it cannot be undone. `android_clear_app_cache` deletes only its cache (`pm clear --cache-only`). Both take `package_id` and are elevated. Android clears another app's cache only for a caller holding `INTERNAL_DELETE_CACHE_FILES`, which the adb shell does not hold: it ignores the request without ever answering, so with Shizuku running as the adb shell `android_clear_app_cache` stops waiting after 12 seconds and returns a timeout error that says what to do instead (the app's App info screen, Storage, Clear cache, or `android_clear_app_data`). It works when elevated commands run as root.
 
 ## `android_set_app_enabled`
 
