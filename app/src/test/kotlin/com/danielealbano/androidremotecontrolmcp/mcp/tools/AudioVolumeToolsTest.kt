@@ -34,10 +34,14 @@ class AudioVolumeToolsTest {
     private lateinit var audio: AudioController
     private val music = StreamVolume(AudioStream.MUSIC, current = 5, min = 0, max = 15, muted = false)
 
+    // What the phone reports for each stream; a stubbed change updates it like Android would
+    private val volumes = mutableMapOf<AudioStream, StreamVolume>()
+
     @BeforeEach
     fun setUp() {
         audio = mockk()
-        every { audio.streamVolume(AudioStream.MUSIC) } returns music
+        AudioStream.entries.forEach { volumes[it] = music.copy(stream = it) }
+        every { audio.streamVolume(any()) } answers { volumes.getValue(firstArg()) }
     }
 
     @Nested
@@ -105,6 +109,7 @@ class AudioVolumeToolsTest {
 
                 assertEquals(9, json["volume"]?.jsonPrimitive?.int)
                 assertEquals(9, json["requested"]?.jsonPrimitive?.int)
+                assertEquals(0, json["also_changed"]!!.jsonArray.size)
             }
 
         @Test
@@ -180,7 +185,6 @@ class AudioVolumeToolsTest {
         @Test
         fun `passes on the missing Do Not Disturb access`() =
             runTest {
-                every { audio.streamVolume(AudioStream.RING) } returns music.copy(stream = AudioStream.RING)
                 every { audio.setVolume(AudioStream.RING, 0, false) } throws
                     McpToolException.PermissionDenied("Do Not Disturb access is not granted")
 
@@ -192,6 +196,58 @@ class AudioVolumeToolsTest {
                         },
                     )
                 }
+            }
+    }
+
+    @Nested
+    @DisplayName("streams Android moves along")
+    inner class AlsoChanged {
+        @Test
+        fun `set_volume names the other streams that moved, with their previous level`() =
+            runTest {
+                every { audio.setVolume(AudioStream.ACCESSIBILITY, 12, false) } answers {
+                    // On a Pixel the accessibility stream is an alias of music: Android moves both
+                    volumes[AudioStream.ACCESSIBILITY] = music.copy(stream = AudioStream.ACCESSIBILITY, current = 12)
+                    volumes[AudioStream.MUSIC] = music.copy(current = 12)
+                    volumes.getValue(AudioStream.ACCESSIBILITY)
+                }
+                val arguments =
+                    buildJsonObject {
+                        put("stream", "accessibility")
+                        put("level", 12)
+                    }
+
+                val json = SetVolumeHandler(audio).execute(arguments).audioText().audioJson()
+
+                assertEquals("accessibility", json["stream"]?.jsonPrimitive?.content)
+                val moved = json["also_changed"]!!.jsonArray
+                assertEquals(1, moved.size)
+                val other = moved[0].jsonObject
+                assertEquals("music", other["stream"]?.jsonPrimitive?.content)
+                assertEquals(12, other["volume"]?.jsonPrimitive?.int)
+                assertEquals(5, other["previous"]?.jsonPrimitive?.int)
+            }
+
+        @Test
+        fun `adjust_volume names a stream whose mute moved with it`() =
+            runTest {
+                every { audio.adjustVolume(AudioStream.MUSIC, VolumeDirection.MUTE, 1, false) } answers {
+                    volumes[AudioStream.MUSIC] = music.copy(muted = true)
+                    volumes[AudioStream.ACCESSIBILITY] = music.copy(stream = AudioStream.ACCESSIBILITY, muted = true)
+                    volumes.getValue(AudioStream.MUSIC)
+                }
+                val arguments =
+                    buildJsonObject {
+                        put("stream", "music")
+                        put("direction", "mute")
+                    }
+
+                val json = AdjustVolumeHandler(audio).execute(arguments).audioText().audioJson()
+
+                val other = json["also_changed"]!!.jsonArray.single().jsonObject
+                assertEquals("accessibility", other["stream"]?.jsonPrimitive?.content)
+                assertEquals("true", other["muted"]?.jsonPrimitive?.content)
+                assertEquals(null, json["requested"])
             }
     }
 

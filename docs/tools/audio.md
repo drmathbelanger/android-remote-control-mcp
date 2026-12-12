@@ -46,10 +46,10 @@ The streams are `music` (media), `ring`, `notification`, `alarm`, `voice_call`, 
 ```
 
 ```json
-{"stream":"music","volume":6,"min":0,"max":15,"percent":40,"muted":false,"requested":6}
+{"stream":"music","volume":6,"min":0,"max":15,"percent":40,"muted":false,"requested":6,"also_changed":[]}
 ```
 
-Each change returns what Android applied, which can differ from the request: `android_set_ringer_mode` reports `silent` when a phone without vibrator is asked for `vibrate`. Changing Do Not Disturb, silencing the ringer, and muting the ring or notification stream need the Do Not Disturb access, which the user gives in Android Settings, Notifications, Do Not Disturb access, or with `adb shell cmd notification allow_dnd <app-id>`; without it the call fails with permission denied naming that command. A device with a fixed volume refuses every volume change with an action failed error.
+Each change returns what Android applied, which can differ from the request: `android_set_ringer_mode` reports `silent` when a phone without vibrator is asked for `vibrate`. Android ties some streams to others, and which ones depends on the phone: on a Pixel the `accessibility` stream follows `music`, so setting one moves the other. `android_set_volume` and `android_adjust_volume` read every stream again after the change and list in `also_changed` the other streams whose level or mute moved, each with its new volume and its `previous` level, so that an agent restoring volumes sets them in the right order. Changing Do Not Disturb, silencing the ringer, and muting the ring or notification stream need the Do Not Disturb access, which the user gives in Android Settings, Notifications, Do Not Disturb access, or with `adb shell cmd notification allow_dnd <app-id>`; without it the call fails with permission denied naming that command. A device with a fixed volume refuses every volume change with an action failed error.
 
 ## Media players
 
