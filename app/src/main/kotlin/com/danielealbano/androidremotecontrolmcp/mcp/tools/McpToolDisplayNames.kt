@@ -368,4 +368,22 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
                 ToolEntry("get_scheduled_action_result", R.string.mcp_tool_get_scheduled_action_result),
             ),
         ),
+        ToolCategory(
+            R.string.mcp_tools_category_device_status,
+            listOf(
+                ToolEntry("get_device_info", R.string.mcp_tool_get_device_info),
+                ToolEntry("get_battery_status", R.string.mcp_tool_get_battery_status),
+                ToolEntry("get_storage_status", R.string.mcp_tool_get_storage_status),
+                ToolEntry("get_memory_status", R.string.mcp_tool_get_memory_status),
+                ToolEntry("get_thermal_status", R.string.mcp_tool_get_thermal_status),
+                ToolEntry("list_sensors", R.string.mcp_tool_list_sensors),
+                ToolEntry("read_sensor", R.string.mcp_tool_read_sensor),
+                ToolEntry("get_step_count", R.string.mcp_tool_get_step_count),
+                ToolEntry("reboot_device", R.string.mcp_tool_reboot_device),
+                ToolEntry("shutdown_device", R.string.mcp_tool_shutdown_device),
+                ToolEntry("read_logcat", R.string.mcp_tool_read_logcat),
+                ToolEntry("dumpsys", R.string.mcp_tool_dumpsys),
+                ToolEntry("list_dumpsys_services", R.string.mcp_tool_list_dumpsys_services),
+            ),
+        ),
     )

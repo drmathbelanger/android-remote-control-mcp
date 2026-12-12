@@ -121,6 +121,8 @@
     <string name="mcp_tools_category_storage_media">Storage &amp; Media</string>
     <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (notifications and reminders the agent posts, the clock app's alarms and timers, tool calls scheduled for later) -->
     <string name="mcp_tools_category_reminders">Reminders &amp; Scheduling</string>
+    <!-- Settings, MCP Tools: name of a category of tools, a heading over its tools (battery, storage, memory, temperature, sensors, system log, restart and power off) -->
+    <string name="mcp_tools_category_device_status">Device Status &amp; Diagnostics</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Back button of Android -->
     <string name="mcp_tool_press_back">Press Back</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; presses the Home button of Android -->
@@ -509,6 +511,32 @@
     <string name="mcp_tool_cancel_scheduled_action">Cancel Scheduled Action</string>
     <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the result of an action run later -->
     <string name="mcp_tool_get_scheduled_action_result">Get Scheduled Action Result</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the model, Android version and screen of the phone -->
+    <string name="mcp_tool_get_device_info">Get Device Info</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the battery level, charging and health -->
+    <string name="mcp_tool_get_battery_status">Get Battery Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the total and free storage space -->
+    <string name="mcp_tool_get_storage_status">Get Storage Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the total and available memory -->
+    <string name="mcp_tool_get_memory_status">Get Memory Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads how hot the phone is -->
+    <string name="mcp_tool_get_thermal_status">Get Thermal Status</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the phone's sensors -->
+    <string name="mcp_tool_list_sensors">List Sensors</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the values of a sensor, such as motion or light -->
+    <string name="mcp_tool_read_sensor">Read Sensor</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the step counter -->
+    <string name="mcp_tool_get_step_count">Get Step Count</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; restarts the phone -->
+    <string name="mcp_tool_reboot_device">Reboot Device</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; turns the phone off -->
+    <string name="mcp_tool_shutdown_device">Shut Down Device</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the Android system log -->
+    <string name="mcp_tool_read_logcat">Read System Log</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; reads the internal state of an Android system service -->
+    <string name="mcp_tool_dumpsys">Dump System Service</string>
+    <!-- Settings, MCP Tools: name of a tool an AI agent can use, next to its on/off switch, also shown in the banner at the top of the screen while an AI agent uses it; an action name, like a menu item; lists the Android system services -->
+    <string name="mcp_tool_list_dumpsys_services">List System Services</string>
 
     <!-- Settings, MCP Tools: options of a single tool, shown as switches under it -->
     <!-- Settings, MCP Tools: switch under the Get Screen State tool; on, the AI agent may ask for a screenshot along with the elements on screen -->
