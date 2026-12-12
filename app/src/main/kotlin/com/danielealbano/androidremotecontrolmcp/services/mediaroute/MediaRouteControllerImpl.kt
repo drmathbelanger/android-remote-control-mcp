@@ -17,6 +17,9 @@ import javax.inject.Inject
 
 private const val ROUTE_POLL_MILLIS = 250L
 
+/** How long the trampoline activity has to reach the foreground and ask for the output switcher. */
+private const val OUTPUT_SWITCHER_WAIT_MILLIS = 3000L
+
 private val DISCOVERY_FEATURES =
     listOf(
         MediaRoute2Info.FEATURE_LIVE_AUDIO,
@@ -147,9 +150,22 @@ class MediaRouteControllerImpl
             }
         }
 
-        override fun openOutputSwitcher(): Boolean =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                MediaRouter2.getInstance(context).showSystemOutputSwitcher()
+        override suspend fun openOutputSwitcher(): OutputSwitcherOutcome {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return OutputSwitcherOutcome.UNSUPPORTED
+            val request = OutputSwitcherRequests.register()
+            val intent =
+                Intent(context, OutputSwitcherTrampolineActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(OutputSwitcherTrampolineActivity.EXTRA_REQUEST_ID, request.id)
+            return try {
+                context.startActivity(intent)
+                outputSwitcherOutcome(withTimeoutOrNull(OUTPUT_SWITCHER_WAIT_MILLIS) { request.shown.await() })
+            } catch (_: ActivityNotFoundException) {
+                OutputSwitcherOutcome.NOT_STARTED
+            } finally {
+                OutputSwitcherRequests.remove(request.id)
+            }
+        }
 
         private suspend fun awaitRoute(
             router: MediaRouter2,

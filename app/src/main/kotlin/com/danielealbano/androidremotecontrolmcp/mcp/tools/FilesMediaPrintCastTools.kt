@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.media.MediaLibrary
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.MediaRouteController
+import com.danielealbano.androidremotecontrolmcp.services.mediaroute.OutputSwitcherOutcome
 import com.danielealbano.androidremotecontrolmcp.services.mediaroute.RouteSelectionOutcome
 import com.danielealbano.androidremotecontrolmcp.services.printing.PrintKind
 import com.danielealbano.androidremotecontrolmcp.services.printing.PrintLauncher
@@ -32,6 +33,13 @@ private const val SCREEN_CAST = "cast"
 private const val SCREEN_OUTPUT_SWITCHER = "output_switcher"
 private const val NOT_PRINTABLE = "Only PDF files and images can be printed"
 private const val NO_PRINTING = "This device does not support printing"
+private const val CAST_UNAVAILABLE = "This device has no Cast screen: try screen: output_switcher"
+private const val SWITCHER_REFUSED =
+    "Android refused to show the media output switcher, although the app's activity was in the foreground"
+private const val SWITCHER_NOT_STARTED =
+    "Android shows the media output switcher only for an app in the foreground, and it did not let the app's " +
+        "activity come to the foreground (starting it from the background was blocked): keep the app's " +
+        "accessibility service enabled, or use screen: cast"
 
 private fun printFileSchema(): ToolSchema {
     val properties =
@@ -60,6 +68,15 @@ private fun castScreenSchema(): ToolSchema =
             },
         required = emptyList(),
     )
+
+/** Why the output switcher did not open, from what Android did, or null when it opened. */
+private fun outputSwitcherFailure(outcome: OutputSwitcherOutcome): String? =
+    when (outcome) {
+        OutputSwitcherOutcome.SHOWN -> null
+        OutputSwitcherOutcome.UNSUPPORTED -> "The media output switcher needs Android 14 or later"
+        OutputSwitcherOutcome.REFUSED -> SWITCHER_REFUSED
+        OutputSwitcherOutcome.NOT_STARTED -> SWITCHER_NOT_STARTED
+    }
 
 private fun noAnswerMessage(routeName: String): String =
     "Android did not confirm moving this app's media to '$routeName': it ignores the request when switching an " +
@@ -254,18 +271,15 @@ class SelectMediaRouteHandler(
 class OpenCastSettingsHandler(
     private val routes: MediaRouteController,
 ) {
-    fun execute(arguments: JsonObject?): CallToolResult {
+    suspend fun execute(arguments: JsonObject?): CallToolResult {
         val screen = McpToolUtils.optionalString(arguments, "screen", SCREEN_CAST)
-        val opened =
+        val failure =
             when (screen) {
-                SCREEN_CAST -> routes.openCastSettings()
-                SCREEN_OUTPUT_SWITCHER -> routes.openOutputSwitcher()
+                SCREEN_CAST -> if (routes.openCastSettings()) null else CAST_UNAVAILABLE
+                SCREEN_OUTPUT_SWITCHER -> outputSwitcherFailure(routes.openOutputSwitcher())
                 else -> throw McpToolException.InvalidParams("Parameter 'screen' must be cast or output_switcher")
             }
-        if (!opened) {
-            val hint = if (screen == SCREEN_CAST) "try screen: output_switcher" else "it needs Android 14 or later"
-            throw McpToolException.ActionFailed("This device could not show the $screen screen: $hint")
-        }
+        if (failure != null) throw McpToolException.ActionFailed(failure)
         return McpToolUtils.textResult(
             "Android's $screen screen is open on the device: the user picks the TV or the output there " +
                 "(Android asks every time).",
@@ -281,7 +295,8 @@ class OpenCastSettingsHandler(
             name = "$toolNamePrefix$TOOL_NAME",
             description =
                 "Opens Android's Cast screen (screen mirroring to a TV) or, with screen=output_switcher, the media " +
-                    "output switcher (Android 14+), on the device; the user picks the TV or output there.",
+                    "output switcher (Android 14+, shown from a brief invisible screen of the app, as Android shows " +
+                    "it only for an app in the foreground), on the device; the user picks the TV or output there.",
             inputSchema = castScreenSchema(),
         ) { request -> execute(request.arguments) }
     }
