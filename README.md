@@ -51,13 +51,25 @@ The table groups the tools by what they let a model do on the phone, and every t
 | Area | What a model can do |
 |---|---|
 | Control the phone | [Read the screen](https://arc.danielealbano.me/tools/screen-introspection/) as compact text with an optional screenshot, [tap, swipe and scroll](https://arc.danielealbano.me/tools/touch-actions/) anywhere, [pinch and draw gestures](https://arc.danielealbano.me/tools/gestures/) with several fingers, [find the buttons, fields and lists of any app and use them](https://arc.danielealbano.me/tools/node-actions/), [type](https://arc.danielealbano.me/tools/text-input/) the way a keyboard does, [press Back, Home and Recents](https://arc.danielealbano.me/tools/system-actions/), [use the clipboard and wait for the screen to settle](https://arc.danielealbano.me/tools/utilities/), [open, list and stop apps](https://arc.danielealbano.me/tools/apps/), and [go straight to a settings page, a deep link or an action of an app](https://arc.danielealbano.me/tools/intents/) |
+| [Display and power](https://arc.danielealbano.me/tools/display/) | Wake, turn off, lock and unlock the screen with a PIN you store in the app, change the timeout, rotation, brightness and dark mode, keep the screen on, record the screen and save screenshots to files |
+| [Keys, keyboards and automation](https://arc.danielealbano.me/tools/keys-automation/) | Press any key of the phone, list and switch keyboards, run Tasker tasks and start the voice assistant |
+| [Audio and media](https://arc.danielealbano.me/tools/audio/) | Read and set the volumes, the ringer and Do Not Disturb, control the media apps, play sounds, read text aloud, record the microphone and vibrate |
 | [Files](https://arc.danielealbano.me/tools/files/) and [sharing](https://arc.danielealbano.me/tools/sharing/) | Read, write, edit, download and delete files, receive what you share to the app and turn a file into a temporary download link |
+| [Storage and media](https://arc.danielealbano.me/tools/files-media/) | Work with files anywhere in shared storage by path, search the gallery by date, place and album, print files and send sound and video to another output |
 | [Camera](https://arc.danielealbano.me/tools/camera/) | Take photos, returned to the model or saved, and record videos |
 | [Notifications](https://arc.danielealbano.me/tools/notifications/) | Read the notifications, open, dismiss and snooze them, press their buttons and reply to messages |
 | [Contacts](https://arc.danielealbano.me/tools/contacts/) | Search, create, change and delete contacts and their groups |
 | [Calls](https://arc.danielealbano.me/tools/calls/) | Place, answer, reject and end SIM calls, and search the call log |
+| [Advanced calls](https://arc.danielealbano.me/tools/calls-advanced/) | Write and delete call log entries, send USSD codes, turn the speaker and mute of a call on and off, send keypad tones, and read the blocked numbers and voicemail where Android allows it |
+| [SMS and MMS](https://arc.danielealbano.me/tools/sms/) | Read the conversations and their messages, send SMS and MMS and wait for an incoming SMS |
 | [Calendar](https://arc.danielealbano.me/tools/calendar/) | Search, create, change and delete events, repeating ones included, answer invitations and create calendars on the phone |
+| [Reminders and scheduling](https://arc.danielealbano.me/tools/reminders/) | Post notifications, set reminders, the clock app's alarms and timers, and schedule any tool to run later on its own |
 | [Location](https://arc.danielealbano.me/tools/location/) | Tell where the phone is, with the street address when Android can look it up |
+| [Connectivity](https://arc.danielealbano.me/tools/connectivity/) | Read the network state, test the download speed, scan, join and forget Wi-Fi networks, list the Bluetooth devices, and turn Wi-Fi, Bluetooth, mobile data, airplane mode, the hotspot, NFC and location on and off |
+| [Device status and diagnostics](https://arc.danielealbano.me/tools/device/) | Read the device, battery, storage, memory, temperature and sensors, the step count, the system log and the state of system services, and restart or turn off the phone |
+| [Device settings](https://arc.danielealbano.me/tools/device-settings/) | Read and change Android's own settings, the flashlight, the wallpaper and the default ringtones |
+| [App administration](https://arc.danielealbano.me/tools/app-administration/) | Install, uninstall and force-stop apps, clear their data or cache, enable, hide or suspend them, change their permissions and app ops, read their usage time, and set the default apps |
+| [Accounts and health](https://arc.danielealbano.me/tools/accounts-health/) | List the phone's accounts and read Health Connect data such as steps, sleep and heart rate, as records or daily totals |
 | [Shell](https://arc.danielealbano.me/tools/shell/) | Run shell commands, in the foreground or in the background, and elevated ones through Shizuku or `su` when you allow them |
 
 ## How it compares
