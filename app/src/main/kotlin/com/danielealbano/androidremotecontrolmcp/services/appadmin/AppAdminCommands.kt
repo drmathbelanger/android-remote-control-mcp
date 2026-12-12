@@ -6,6 +6,16 @@ import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
 internal const val SHELL_INSTALL_DIR = "/data/local/tmp"
 
 /**
+ * Seconds `pm clear --cache-only` may take before it is stopped. Android silently ignores the request from a caller
+ * without `INTERNAL_DELETE_CACHE_FILES` (the adb shell has only `DELETE_CACHE_FILES`) and never calls back, so `pm`
+ * would wait forever (AOSP `IPackageManagerImpl.deleteApplicationCacheFilesAsUser`).
+ */
+internal const val CLEAR_CACHE_TIMEOUT_SECONDS = 12
+
+/** The exit code of toybox `timeout` when it stopped the command. */
+internal const val TIMEOUT_EXIT_CODE = 124
+
+/**
  * The elevated command lines that change an app's package state. Every value is validated by the caller and quoted
  * here with [ShellArgs.quote], so no value can inject a command.
  */
@@ -25,11 +35,17 @@ internal object AppAdminCommands {
         keepData: Boolean,
     ): String = "pm uninstall ${if (keepData) "-k " else ""}${ShellArgs.quote(packageName)}"
 
+    /** `pm clear`; with [cacheOnly], `pm clear --cache-only` under `timeout` (see [CLEAR_CACHE_TIMEOUT_SECONDS]). */
     fun clear(
         packageName: String,
         user: Int,
         cacheOnly: Boolean,
-    ): String = "pm clear --user $user ${if (cacheOnly) "--cache-only " else ""}${ShellArgs.quote(packageName)}"
+    ): String =
+        if (cacheOnly) {
+            "timeout $CLEAR_CACHE_TIMEOUT_SECONDS pm clear --user $user --cache-only ${ShellArgs.quote(packageName)}"
+        } else {
+            "pm clear --user $user ${ShellArgs.quote(packageName)}"
+        }
 
     fun setEnabled(
         packageName: String,

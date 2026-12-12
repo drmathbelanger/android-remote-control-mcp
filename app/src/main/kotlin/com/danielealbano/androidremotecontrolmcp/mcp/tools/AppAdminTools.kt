@@ -71,8 +71,16 @@ internal object AppAdmin {
         label: String,
     ): ElevatedCommandResult {
         val result = deps.elevated.run(command, justification)
-        if (result.exitCode != 0) throw failure(label, result)
+        requireExitZero(result, label)
         return result
+    }
+
+    /** Fails with [label] and the start of the command's output unless [result] exited with 0. */
+    fun requireExitZero(
+        result: ElevatedCommandResult,
+        label: String,
+    ) {
+        if (result.exitCode != 0) throw failure(label, result)
     }
 
     /** Fails with [label] unless the output of [result] holds [marker] (the state the command reports). */

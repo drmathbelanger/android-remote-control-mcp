@@ -37,10 +37,10 @@ class AppAdminCommandsTest {
     }
 
     @Test
-    fun `clear clears data or only the cache for the user`() {
+    fun `clear clears data, or only the cache under a timeout, for the user`() {
         assertEquals("pm clear --user 0 'com.example.app'", AppAdminCommands.clear("com.example.app", 0, false))
         assertEquals(
-            "pm clear --user 10 --cache-only 'com.example.app'",
+            "timeout 12 pm clear --user 10 --cache-only 'com.example.app'",
             AppAdminCommands.clear("com.example.app", 10, true),
         )
     }

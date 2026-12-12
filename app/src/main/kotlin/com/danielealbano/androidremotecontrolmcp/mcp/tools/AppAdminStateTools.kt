@@ -1,6 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.AppAdminCommands
+import com.danielealbano.androidremotecontrolmcp.services.appadmin.CLEAR_CACHE_TIMEOUT_SECONDS
+import com.danielealbano.androidremotecontrolmcp.services.appadmin.TIMEOUT_EXIT_CODE
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AppAdminToolDeps
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
@@ -46,27 +49,40 @@ class ClearAppDataHandler(
     }
 }
 
-/** MCP tool handler for `clear_app_cache`: `pm clear --cache-only`. */
+/** MCP tool handler for `clear_app_cache`: `pm clear --cache-only`, stopped when Android does not answer. */
 class ClearAppCacheHandler(
     deps: AppAdminToolDeps,
 ) : AppAdminHandler(deps) {
     override val toolName = TOOL_NAME
 
     override fun description(prefix: String): String =
-        "Deletes the cache of an app, as 'Clear cache' in Android settings; its data stays. $ELEVATION_NOTE"
+        "Deletes the cache of an app, as 'Clear cache' in Android settings; its data stays. Android does it only " +
+            "for root (Shizuku running as root, or su): with Shizuku running as the adb shell, Android ignores the " +
+            "request and the tool fails after $CLEAR_CACHE_TIMEOUT_SECONDS seconds, saying what to do instead. " +
+            ELEVATION_NOTE
 
     override fun schema(): ToolSchema = appAdminPackageSchema()
 
     override suspend fun execute(arguments: JsonObject?): CallToolResult {
         val packageId = AppAdmin.packageId(arguments)
         val command = AppAdminCommands.clear(packageId, deps.packageInfo.userId, cacheOnly = true)
-        val result = AppAdmin.run(deps, command, "Delete the cache of $packageId", "pm clear --cache-only")
-        AppAdmin.requireOutput(result, "Success", "pm clear --cache-only")
+        val result = deps.elevated.run(command, "Delete the cache of $packageId")
+        if (result.exitCode == TIMEOUT_EXIT_CODE) throw McpToolException.Timeout(noAnswer(packageId))
+        AppAdmin.requireExitZero(result, LABEL)
+        AppAdmin.requireOutput(result, "Success", LABEL)
         return McpToolUtils.textResult("The cache of '$packageId' was deleted.")
     }
 
+    private fun noAnswer(packageId: String): String =
+        "Android did not answer '$LABEL' within $CLEAR_CACHE_TIMEOUT_SECONDS seconds, so it was stopped. Android " +
+            "ignores this request from the adb shell (it lacks INTERNAL_DELETE_CACHE_FILES), so it works only when " +
+            "elevated commands run as root (Shizuku as root, or su). Instead: open the app's App info screen " +
+            "(intent action android.settings.APPLICATION_DETAILS_SETTINGS, data package:$packageId), then Storage, " +
+            "Clear cache; or delete all its data with clear_app_data."
+
     companion object {
         const val TOOL_NAME = "clear_app_cache"
+        private const val LABEL = "pm clear --cache-only"
     }
 }
 
