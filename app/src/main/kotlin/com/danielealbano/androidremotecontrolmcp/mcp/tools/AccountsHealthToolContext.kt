@@ -86,6 +86,13 @@ internal class AccountsHealthToolContext(
                 McpToolException.ActionFailed("Health Connect's rate limit was reached: retry in a few minutes")
             }
 
+            is HealthConnectFailure.ScreenRefused -> {
+                McpToolException.PermissionDenied(
+                    "Android refused to open Health Connect's screens to this app: on the phone, open Settings, " +
+                        "Security & privacy, Privacy controls, Health Connect, App permissions",
+                )
+            }
+
             is HealthConnectFailure.Unsupported -> {
                 McpToolException.ActionFailed(
                     "This phone's Health Connect cannot compute these metrics (blood pressure needs Android 15, or " +

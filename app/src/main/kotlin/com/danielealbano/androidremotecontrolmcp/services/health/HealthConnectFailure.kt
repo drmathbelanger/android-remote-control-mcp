@@ -16,6 +16,9 @@ sealed class HealthConnectFailure(
     /** This phone's Health Connect lacks what the call needs (a newer SDK extension). */
     class Unsupported : HealthConnectFailure("Health Connect version too old for this call")
 
+    /** Android refused to open every Health Connect screen to this app. */
+    class ScreenRefused : HealthConnectFailure("Android refused to open Health Connect's screens")
+
     /** Health Connect did not answer in time. */
     class TimedOut : HealthConnectFailure("Health Connect did not answer")
 
