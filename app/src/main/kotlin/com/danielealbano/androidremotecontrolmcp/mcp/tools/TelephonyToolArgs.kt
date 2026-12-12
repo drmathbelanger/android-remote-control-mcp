@@ -9,6 +9,15 @@ import java.time.format.DateTimeParseException
 /** The longest phone number the advanced calls tools accept. */
 internal const val TELEPHONY_MAX_NUMBER_LENGTH = 64
 
+private const val MIN_PHONE_DIGITS = 3
+private const val MAX_PHONE_DIGITS = 15
+
+/** A phone number's characters: digits, a leading `+`, and spaces, dashes, dots or parentheses between them. */
+private val PHONE_NUMBER_SHAPE = Regex("^\\+?[0-9 ().-]+$")
+
+private const val PHONE_NUMBER_RULE =
+    "expected a phone number of 3 to 15 digits, + allowed first, with spaces, dashes, dots or parentheses"
+
 private val TYPES_BY_NAME: Map<String, CallType> =
     CallType.entries.filter { it.key in SEARCHABLE_CALL_TYPES }.associateBy { it.key }
 
@@ -35,6 +44,19 @@ internal fun telephonyNumberOf(
     if (number.isBlank()) ContactArgumentReader.invalid(name, "must not be blank")
     if (number.length > TELEPHONY_MAX_NUMBER_LENGTH) {
         ContactArgumentReader.invalid(name, "must be at most $TELEPHONY_MAX_NUMBER_LENGTH characters")
+    }
+    return number
+}
+
+/** The phone number [name], checked by its shape: [telephonyNumberOf], then 3 to 15 digits and nothing else. */
+internal fun telephonyPhoneNumberOf(
+    reader: ContactArgumentReader,
+    name: String,
+): String {
+    val number = telephonyNumberOf(reader, name)
+    val digits = number.count { it in '0'..'9' }
+    if (!PHONE_NUMBER_SHAPE.matches(number) || digits !in MIN_PHONE_DIGITS..MAX_PHONE_DIGITS) {
+        ContactArgumentReader.invalid(name, PHONE_NUMBER_RULE)
     }
     return number
 }

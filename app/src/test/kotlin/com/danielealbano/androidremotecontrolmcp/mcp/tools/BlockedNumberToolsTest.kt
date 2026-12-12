@@ -3,9 +3,9 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.data.model.CallContact
 import com.danielealbano.androidremotecontrolmcp.data.model.CallParty
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
-import com.danielealbano.androidremotecontrolmcp.services.telephony.BLOCKED_NUMBERS_DENIED_MESSAGE
 import com.danielealbano.androidremotecontrolmcp.services.telephony.BlockOutcome
 import com.danielealbano.androidremotecontrolmcp.services.telephony.BlockedNumberRow
+import com.danielealbano.androidremotecontrolmcp.services.telephony.blockedNumbersDeniedMessage
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
@@ -13,6 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -62,11 +63,12 @@ class BlockedNumberToolsTest {
                 "offset: must be 0 or more",
                 invalid(tools.failure(TelephonyToolNames.LIST_BLOCKED, buildJsonObject { put("offset", -1) })),
             )
-            coEvery { tools.blockedNumbers.list(any(), any()) } throws
-                McpToolException.PermissionDenied(BLOCKED_NUMBERS_DENIED_MESSAGE)
+            val message = blockedNumbersDeniedMessage("com.example")
+            coEvery { tools.blockedNumbers.list(any(), any()) } throws McpToolException.PermissionDenied(message)
             val error = tools.failure(TelephonyToolNames.LIST_BLOCKED, buildJsonObject { })
             val denied = assertInstanceOf(McpToolException.PermissionDenied::class.java, error)
-            assertEquals(BLOCKED_NUMBERS_DENIED_MESSAGE, denied.message)
+            assertEquals(message, denied.message)
+            assertTrue(message.contains("adb shell appops set com.example WRITE_SMS allow"))
         }
 
     @Test
@@ -114,5 +116,31 @@ class BlockedNumberToolsTest {
             )
             coVerify(exactly = 1) { tools.blockedNumbers.unblockNumber(any()) }
             coVerify(exactly = 1) { tools.blockedNumbers.unblockId(any()) }
+        }
+
+    @Test
+    fun `block and unblock need a phone number by its shape`() =
+        runTest {
+            val tools = TelephonyToolFixture(this)
+            coEvery { tools.blockedNumbers.block(any()) } returns BlockOutcome(1L, alreadyBlocked = false)
+            coEvery { tools.blockedNumbers.unblockNumber(any()) } returns 1
+            val rule =
+                "number: expected a phone number of 3 to 15 digits, + allowed first, with spaces, dashes, dots or " +
+                    "parentheses"
+            listOf("abcdef", "12", "1".repeat(16), "1+5555550100", "555*0100", "555#", "+1 555 0100 x12").forEach {
+                val number = buildJsonObject { put("number", it) }
+                assertEquals(rule, invalid(tools.failure(TelephonyToolNames.BLOCK, number)), it)
+                assertEquals(rule, invalid(tools.failure(TelephonyToolNames.UNBLOCK, number)), it)
+            }
+            coVerify(exactly = 0) { tools.blockedNumbers.block(any()) }
+            coVerify(exactly = 0) { tools.blockedNumbers.unblockNumber(any()) }
+
+            listOf("+1 (555) 555-0100", "555.555.0100", "911", "+" + "1".repeat(15)).forEach {
+                val number = buildJsonObject { put("number", it) }
+                tools.call(TelephonyToolNames.BLOCK, number)
+                tools.call(TelephonyToolNames.UNBLOCK, number)
+                coVerify { tools.blockedNumbers.block(it) }
+                coVerify { tools.blockedNumbers.unblockNumber(it) }
+            }
         }
 }

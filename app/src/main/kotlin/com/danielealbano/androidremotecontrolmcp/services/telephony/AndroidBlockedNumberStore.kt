@@ -21,11 +21,16 @@ private val PROJECTION =
 private const val ID_ORDER = "${BlockedNumbers.COLUMN_ID} ASC"
 private const val BY_ORIGINAL = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
 
-/** Android refuses the blocked numbers to apps other than the default phone or SMS app and carrier apps. */
-internal const val BLOCKED_NUMBERS_DENIED_MESSAGE =
-    "Android lets only the default phone app, the default SMS app and carrier apps read or change the blocked " +
-        "numbers, and this app is none of them. Block numbers from the phone app instead; Android may also accept " +
-        "this app once it may write SMS: adb shell appops set <package> WRITE_SMS allow"
+/**
+ * Android lets only the default phone app, the default SMS app, carrier apps and apps allowed the `WRITE_SMS` app op
+ * use the blocked numbers (the app op measured on Android 17, 2026-12-11).
+ */
+internal fun blockedNumbersDeniedMessage(packageName: String): String =
+    "Android lets only the default phone app, the default SMS app, carrier apps and apps allowed to write SMS read " +
+        "or change the blocked numbers. Allow this app once: " +
+        "${TelephonyAccess.appOpCommand(packageName, WRITE_SMS_OP)} (it also lets the app write the SMS database)"
+
+private const val WRITE_SMS_OP = "WRITE_SMS"
 
 /** Android supports blocking numbers for one user at a time (the primary user). */
 internal const val BLOCKING_UNSUPPORTED_MESSAGE = "This Android user cannot block numbers (only the primary user can)"
@@ -91,7 +96,7 @@ class AndroidBlockedNumberStore
                     }
                     block()
                 } catch (e: SecurityException) {
-                    throw McpToolException.PermissionDenied(BLOCKED_NUMBERS_DENIED_MESSAGE, e)
+                    throw McpToolException.PermissionDenied(blockedNumbersDeniedMessage(context.packageName), e)
                 }
             }
     }
