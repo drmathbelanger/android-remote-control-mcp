@@ -105,6 +105,8 @@
 
     <!-- Device status & diagnostics: the step counter (get_step_count, and read_sensor on the step sensors) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Device status & diagnostics: read_sensor on the heart rate sensor, which Android reads only with BODY_SENSORS -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
     <!-- Device status & diagnostics: read_logcat as the app; a development permission, granted only with adb pm grant -->
     <uses-permission
         android:name="android.permission.READ_LOGS"

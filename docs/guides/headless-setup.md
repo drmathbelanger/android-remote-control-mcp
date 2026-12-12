@@ -135,6 +135,7 @@ adb shell pm grant <app-id> android.permission.BLUETOOTH_CONNECT
 adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
 adb shell pm grant <app-id> android.permission.ACCESS_MEDIA_LOCATION
 adb shell pm grant <app-id> android.permission.ACTIVITY_RECOGNITION
+adb shell pm grant <app-id> android.permission.BODY_SENSORS
 
 # Health Connect, one permission per record type, listed on the accounts and health page
 adb shell pm grant <app-id> android.permission.health.READ_STEPS

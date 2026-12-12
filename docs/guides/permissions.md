@@ -60,6 +60,7 @@ The server and the tools use the permissions below, where normal permissions are
 | `NEARBY_WIFI_DEVICES` | Runtime | The Wi-Fi scans of `android_scan_wifi_networks`, together with `ACCESS_FINE_LOCATION` |
 | `ACCESS_MEDIA_LOCATION` | Runtime | The location of photos and videos, for searching the gallery near a point and in `android_get_media_details` |
 | `ACTIVITY_RECOGNITION` | Runtime | The step counter of `android_get_step_count` and the step sensors of `android_read_sensor` |
+| `BODY_SENSORS` | Runtime | The heart rate sensor of `android_read_sensor` |
 | `android.permission.health.READ_<TYPE>` | Runtime, Health Connect | One per record type, plus `READ_HEALTH_DATA_IN_BACKGROUND` and `READ_HEALTH_DATA_HISTORY`, for the [Health Connect tools](../tools/accounts-health.md), granted on Health Connect's own screen, which `android_open_health_permissions` opens |
 | `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` | Tasker's | Running and listing Tasker tasks with the [automation tools](../tools/keys-automation.md), once Tasker is installed and its Allow External Access preference is on |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Normal, GMS build only | Asking Android with a single dialog to leave the app out of battery optimization, so the server keeps running in the background, while the FOSS build opens the battery settings instead |
