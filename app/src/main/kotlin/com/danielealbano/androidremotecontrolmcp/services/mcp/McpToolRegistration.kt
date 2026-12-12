@@ -7,21 +7,32 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.LoggedToolRegistrar
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ReferenceCountedToolCallIndicator
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ShellToolContext
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAccountsHealthTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppAdminTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerAppManagementTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCalendarTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCallTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerCameraTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerConnectivityTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerContactTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDeviceSettingsTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDeviceStatusTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerDisplayTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFileTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerFilesMediaTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerGestureTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerIntentTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerKeysAutomationTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerLocationTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNodeActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerNotificationTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerRemindersTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerScreenIntrospectionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSmsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTelephonyTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerUtilityTools
@@ -47,6 +58,7 @@ class McpToolRegistration
         private val contacts: ContactsToolDeps,
         private val calls: CallsToolDeps,
         private val calendar: CalendarToolDeps,
+        private val families: DeviceFamilyToolDeps,
         private val toolUsageRecorder: ToolUsageRecorder,
     ) {
         /** Registers every MCP tool on [server]; [currentBaseUrl] is the URL the sharing tools hand out. */
@@ -98,6 +110,7 @@ class McpToolRegistration
             registerContactTools(registrar, contacts, privacy, toolNamePrefix, perms)
             registerCallTools(registrar, calls, privacy, toolNamePrefix, perms)
             registerCalendarTools(registrar, calendar, privacy, toolNamePrefix, perms)
+            registerDeviceFamilyTools(registrar, families, privacy, toolNamePrefix, perms)
         }
 
         private fun registerAccessibilityToolBundle(
@@ -200,3 +213,24 @@ class McpToolRegistration
             )
         }
     }
+
+/** Registers the tools of the device tool families ([families]) that [perms] leaves enabled. */
+fun registerDeviceFamilyTools(
+    registrar: LoggedToolRegistrar,
+    families: DeviceFamilyToolDeps,
+    privacy: PrivacyToolDeps,
+    toolNamePrefix: String,
+    perms: ToolPermissionsConfig,
+) {
+    registerDisplayTools(registrar, families.display, toolNamePrefix, perms)
+    registerKeysAutomationTools(registrar, families.keysAutomation, toolNamePrefix, perms)
+    registerDeviceSettingsTools(registrar, families.deviceSettings, toolNamePrefix, perms)
+    registerAppAdminTools(registrar, families.appAdmin, toolNamePrefix, perms)
+    registerSmsTools(registrar, families.sms, privacy, toolNamePrefix, perms)
+    registerFilesMediaTools(registrar, families.filesMedia, toolNamePrefix, perms)
+    registerRemindersTools(registrar, families.reminders, toolNamePrefix, perms)
+    registerDeviceStatusTools(registrar, families.deviceStatus, toolNamePrefix, perms)
+    registerTelephonyTools(registrar, families.telephony, privacy, toolNamePrefix, perms)
+    registerConnectivityTools(registrar, families.connectivity, toolNamePrefix, perms)
+    registerAccountsHealthTools(registrar, families.accountsHealth, privacy, toolNamePrefix, perms)
+}

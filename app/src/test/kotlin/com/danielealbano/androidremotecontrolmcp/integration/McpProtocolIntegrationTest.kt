@@ -35,7 +35,7 @@ class McpProtocolIntegrationTest {
         }
 
     @Test
-    fun `listTools returns all 93 registered tools`() =
+    fun `listTools returns all 244 registered tools`() =
         runTest {
             McpIntegrationTestHelper.withTestApplication { client, _ ->
                 val result = client.listTools()
@@ -72,7 +72,7 @@ class McpProtocolIntegrationTest {
                 val result = client.listTools()
                 val toolNames = result.tools.map { it.name }.toSet()
 
-                EXPECTED_TOOL_NAMES.forEach { expectedName ->
+                (EXPECTED_TOOL_NAMES + DEVICE_FAMILY_TOOL_NAMES.map { "android_$it" }).forEach { expectedName ->
                     assertTrue(
                         toolNames.contains(expectedName),
                         "Expected tool '$expectedName' not found in: $toolNames",
@@ -135,7 +135,7 @@ class McpProtocolIntegrationTest {
         }
 
     companion object {
-        private const val EXPECTED_TOOL_COUNT = 93
+        private const val EXPECTED_TOOL_COUNT = 244
 
         private val EXPECTED_TOOL_NAMES =
             setOf(

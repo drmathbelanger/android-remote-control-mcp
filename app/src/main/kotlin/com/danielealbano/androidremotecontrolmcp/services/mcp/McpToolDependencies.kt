@@ -94,3 +94,23 @@ class ShellToolDeps
         val settingsRepository: SettingsRepository,
         val scratchDirectory: ShellScratchDirectory,
     )
+
+/**
+ * The device tool families: display and power, keys and automation, device settings, app administration, SMS, storage
+ * and media, reminders and scheduling, device status and diagnostics, advanced calls, connectivity, accounts and health.
+ */
+class DeviceFamilyToolDeps
+    @Inject
+    constructor(
+        val display: DisplayToolDeps,
+        val keysAutomation: KeysAutomationToolDeps,
+        val deviceSettings: DeviceSettingsToolDeps,
+        val appAdmin: AppAdminToolDeps,
+        val sms: SmsToolDeps,
+        val filesMedia: FilesMediaToolDeps,
+        val reminders: RemindersToolDeps,
+        val deviceStatus: DeviceStatusToolDeps,
+        val telephony: TelephonyToolDeps,
+        val connectivity: ConnectivityToolDeps,
+        val accountsHealth: AccountsHealthToolDeps,
+    )

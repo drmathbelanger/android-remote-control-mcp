@@ -24,6 +24,12 @@
     <!-- Intents: the clock app's set alarm and set timer intents (AlarmClock.ACTION_SET_ALARM, ACTION_SET_TIMER) -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- Reminders & scheduling: exact alarms for the reminders and the scheduled actions. USE_EXACT_ALARM is granted
+         at install on Android 13 and later; SCHEDULE_EXACT_ALARM is the access the user can grant in Settings, Apps,
+         Special app access, Alarms & reminders. Without both, the app falls back to inexact alarms and says so. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <!-- Camera -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -43,14 +49,97 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
 
+    <!-- Advanced calls tools: call log writes, in-call microphone mute, call companion (DTMF, routing); the call
+         companion app op is set to allow with adb only -->
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission
+        android:name="android.permission.MANAGE_ONGOING_CALLS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Calendar tools -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- SMS & MMS tools -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
+    <!-- Display & power tools -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Lets ACQUIRE_CAUSES_WAKEUP turn the screen on (API 34+); without it the tools fall back to the elevated shell -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
+    <!-- Display & power and device settings tools: system settings (Modify system settings special access, granted
+         by appops), secure and global settings (granted by adb); never requested at runtime -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Device settings tools: the wallpaper -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- App administration tools: install and uninstall with Android's confirmation (method system_dialog) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- App administration tools: usage time and app sizes, granted with appops (special access) -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Tasker: run a task (android_run_tasker_task) and read the task list (android_list_tasker_tasks) -->
+    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
+
+    <!-- Storage & media tools: all files access, for the path tools and delete_media; granted once (appops), never
+         by a dialog -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <!-- Storage & media tools: where photos and videos were taken -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
+    <!-- Device status & diagnostics: the step counter (get_step_count, and read_sensor on the step sensors) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Device status & diagnostics: read_logcat as the app; a development permission, granted only with adb pm grant -->
+    <uses-permission
+        android:name="android.permission.READ_LOGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- WiFi (Event Channel) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+
+    <!-- Accounts & health: Health Connect read permissions (Android 14+), granted on the Health Connect screen -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_FLOORS_CLIMBED" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+
+    <!-- Connectivity tools: the paired Bluetooth devices and their connection state -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!-- Foreground service type for Event Channel (location for geofence/WiFi) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
@@ -73,6 +162,16 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
+        </intent>
+        <!-- Keys and automation tools: Tasker (its package and task provider) and the voice assistant -->
+        <package android:name="net.dinglisch.android.taskerm" />
+        <package android:name="net.dinglisch.android.tasker" />
+        <provider android:authorities="net.dinglisch.android.tasker" />
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
         </intent>
     </queries>
 
@@ -97,6 +196,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Accounts & health: Health Connect opens this when the user taps the privacy policy link of the app's
+             permission screen; Health Connect grants no health permission to an app without it. It must come after
+             MainActivity, its target. -->
+        <activity-alias
+            android:name=".HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Share Target (receives content shared INTO the app via the Android share sheet) -->
         <activity
@@ -218,6 +331,84 @@
         <receiver
             android:name=".services.shell.approval.ElevationApprovalReceiver"
             android:exported="false" />
+
+        <!-- Display & power: transparent trampoline asking Android to dismiss the lock screen -->
+        <activity
+            android:name=".services.display.DismissKeyguardActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:turnScreenOn="true" />
+
+        <!-- Display & power: transparent trampoline showing Android's screen capture consent -->
+        <activity
+            android:name=".services.display.ScreenRecordingConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Display & power: screen recording foreground service -->
+        <service
+            android:name=".services.display.ScreenRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Keys and automation: transparent screen that opens Android's keyboard picker -->
+        <activity
+            android:name=".services.inputmethods.InputMethodPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Storage & media: holds a print job while Android's print screen shows it (print_file); configChanges keeps
+             a rotation from destroying the activity, which would cancel the job -->
+        <activity
+            android:name=".services.printing.PrintTrampolineActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+
+        <!-- Advanced calls: Telecom binds this call companion during calls once MANAGE_ONGOING_CALLS is allowed
+             (send_dtmf, routing); gated on BIND_INCALL_SERVICE, which only the system holds -->
+        <service
+            android:name=".services.telephony.CallCompanionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
+        <!-- Reminders & scheduling: the app's own alarms, a reminder or a scheduled action that is due -->
+        <receiver
+            android:name=".services.reminders.ReminderAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Reminders & scheduling: arms the alarms again after a reboot, an app update, or the exact alarm access
+             granted -->
+        <receiver
+            android:name=".services.reminders.ReminderRearmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- SMS & MMS: serves an outgoing MMS PDU to the phone process, through a URI grant only -->
+        <provider
+            android:name=".services.sms.MmsPduProvider"
+            android:authorities="${applicationId}.mmspdu"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
