@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.mcp
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.integration.McpIntegrationTestHelper
+import com.danielealbano.androidremotecontrolmcp.integration.deviceFamilyToolDeps
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.ToolUsageRecorder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
@@ -71,6 +72,7 @@ class McpToolRegistrationTest {
             ContactsToolDeps(deps.contactsManager, deps.idempotencyStore, deps.privacyModeManager),
             McpIntegrationTestHelper.callsToolDeps(deps),
             CalendarToolDeps(deps.calendarManager, deps.idempotencyStore, deps.privacyModeManager),
+            deviceFamilyToolDeps(deps),
             toolUsageRecorder,
         )
 

@@ -93,6 +93,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.CalendarToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.CallsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ContactsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.PrivacyToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.registerDeviceFamilyTools
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
@@ -431,6 +432,13 @@ object McpIntegrationTestHelper {
             toolNamePrefix,
             perms,
         )
+        registerDeviceFamilyTools(
+            registrar,
+            deviceFamilyToolDeps(deps),
+            PrivacyToolDeps(deps.privacyToolGate, deps.placeholderSubstitutor, ScreenshotRedactor()),
+            toolNamePrefix,
+            perms,
+        )
     }
 
     /** The calls tools' deps over [deps]: a real [CallPartyResolver] over the mocked contacts and privacy wiring. */
@@ -725,4 +733,6 @@ data class MockDependencies(
     val calendarManager: CalendarManager = mockk(),
     /** A real store, as the contacts tools' keyed writes and place_call run through it in production. */
     val idempotencyStore: IdempotencyStore = IdempotencyStore(Dispatchers.IO),
+    /** The mocked services of the device tool families ([deviceFamilyToolDeps] wires them). */
+    val families: DeviceFamilyMocks = DeviceFamilyMocks(),
 )

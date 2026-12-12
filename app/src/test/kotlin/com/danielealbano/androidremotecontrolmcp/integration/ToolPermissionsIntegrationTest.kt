@@ -84,7 +84,7 @@ class ToolPermissionsIntegrationTest {
     @Test
     fun `all tools disabled returns empty tool list`() =
         runTest {
-            val perms = ToolPermissionsConfig(disabledTools = ALL_TOOL_NAMES)
+            val perms = ToolPermissionsConfig(disabledTools = ALL_TOOL_NAMES + DEVICE_FAMILY_TOOL_NAMES)
 
             McpIntegrationTestHelper.withTestApplication(perms = perms) { client, _ ->
                 val result = client.listTools()
