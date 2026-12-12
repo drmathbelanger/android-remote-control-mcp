@@ -95,7 +95,9 @@ class ConnectivityRadioToolsTest {
 
                 val e = assertThrows<McpToolException.ActionFailed> { wifi.execute(enabled(true)) }
 
-                assertTrue(e.message!!.contains("still off"), e.message)
+                assertTrue(e.message!!.contains("'cmd wifi set-wifi-enabled enabled' exited 0, but Wi-Fi stayed off"))
+                assertTrue(e.message!!.contains("'svc wifi enable' exited 0, but Wi-Fi stayed off"), e.message)
+                coVerify(exactly = 2) { fixture.elevated.run(any(), any()) }
             }
 
         @Test
@@ -164,8 +166,13 @@ class ConnectivityRadioToolsTest {
         }
 
         @Test
-        fun `nfc runs svc nfc`() {
-            expectCommand(SetNfcEnabledHandler(fixture.deps), Radio.NFC, true, "svc nfc enable")
+        fun `nfc runs the NFC service's own command first`() {
+            expectCommand(SetNfcEnabledHandler(fixture.deps), Radio.NFC, true, "cmd nfc enable-nfc")
+        }
+
+        @Test
+        fun `nfc off keeps NFC off after a reboot, as svc nfc does`() {
+            expectCommand(SetNfcEnabledHandler(fixture.deps), Radio.NFC, false, "cmd nfc disable-nfc '[persist]'")
         }
 
         @Test
@@ -175,16 +182,47 @@ class ConnectivityRadioToolsTest {
         }
 
         @Test
-        fun `nfc falls back to cmd nfc when svc has no nfc command`() =
+        fun `nfc falls back to svc nfc on Android 13 and 14, which have no NFC shell command`() =
             runTest {
                 every { fixture.state.radioState(Radio.NFC) } returnsMany listOf(false, true)
-                coEvery { fixture.elevated.run("svc nfc enable", any()) } returns
-                    fixture.result("Unknown command: nfc", exitCode = 1)
-                coEvery { fixture.elevated.run("cmd nfc enable-nfc", any()) } returns fixture.result()
+                coEvery { fixture.elevated.run("cmd nfc enable-nfc", any()) } returns
+                    fixture.result("No shell command implementation.")
+                coEvery { fixture.elevated.run("svc nfc enable", any()) } returns fixture.result()
 
-                SetNfcEnabledHandler(fixture.deps).execute(enabled(true))
+                val text = fixture.textOf(SetNfcEnabledHandler(fixture.deps).execute(enabled(true)))
 
-                coVerify { fixture.elevated.run("cmd nfc enable-nfc", any()) }
+                assertEquals("NFC turned on", text)
+                coVerify { fixture.elevated.run("svc nfc enable", any()) }
+            }
+
+        @Test
+        fun `nfc falls back to svc nfc when the NFC command left NFC unchanged`() =
+            runTest {
+                var svcRan = false
+                every { fixture.state.radioState(Radio.NFC) } answers { !svcRan }
+                coEvery { fixture.elevated.run("cmd nfc disable-nfc '[persist]'", any()) } returns fixture.result()
+                coEvery { fixture.elevated.run("svc nfc disable", any()) } answers {
+                    svcRan = true
+                    fixture.result()
+                }
+
+                SetNfcEnabledHandler(fixture.deps).execute(enabled(false))
+
+                coVerify { fixture.elevated.run("svc nfc disable", any()) }
+            }
+
+        @Test
+        fun `nfc says what Android did with each command when all fail, killed included`() =
+            runTest {
+                every { fixture.state.radioState(Radio.NFC) } returns true
+                coEvery { fixture.elevated.run("cmd nfc disable-nfc '[persist]'", any()) } returns fixture.result()
+                coEvery { fixture.elevated.run("svc nfc disable", any()) } returns fixture.result(exitCode = 137)
+                val handler = SetNfcEnabledHandler(fixture.deps)
+
+                val e = assertThrows<McpToolException.ActionFailed> { handler.execute(enabled(false)) }
+
+                assertTrue(e.message!!.contains("exited 0, but NFC stayed on"), e.message)
+                assertTrue(e.message!!.contains("'svc nfc disable' was killed (signal 9, exit 137)"), e.message)
             }
 
         @Test
@@ -219,6 +257,7 @@ class ConnectivityRadioToolsTest {
         fun `a missing command is recognized only with a non-zero exit code`() {
             assertTrue(ConnectivityShell.isMissing(fixture.result("/system/bin/sh: svc: not found", 127)))
             assertFalse(ConnectivityShell.isMissing(fixture.result("Network not found here", 0)))
+            assertTrue(ConnectivityShell.isMissing(fixture.result("No shell command implementation.", 0)))
         }
     }
 }

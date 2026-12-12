@@ -10,6 +10,7 @@ The shell commands were checked in the Android source code from Android 13 to 17
 | `cmd wifi connect-network` (`android_connect_wifi`) | root only | Shizuku or root |
 | `cmd wifi start-softap`, `stop-softap` (`android_set_hotspot_enabled`) | Shizuku or root | root only |
 | `cmd bluetooth_manager`, `svc data`, `cmd connectivity airplane-mode`, `svc nfc`, `cmd location` | Shizuku or root | Shizuku or root |
+| `cmd nfc enable-nfc`, `disable-nfc` | absent (Android 13 and 14 have no NFC shell command) | Shizuku or root |
 
 ## Network state
 
@@ -31,7 +32,7 @@ The shell commands were checked in the Android source code from Android 13 to 17
 
 ## Switches
 
-`android_set_wifi_enabled`, `android_set_bluetooth_enabled`, `android_set_mobile_data_enabled`, `android_set_airplane_mode`, `android_set_nfc_enabled` and `android_set_location_enabled` take one required boolean, `enabled`. A tool does nothing when the switch is already in that state; otherwise it runs its command, reads the exit code and the output (Android's commands often exit 0 when they fail), then reads the switch back for up to 8 seconds and fails if it did not change. When the first command does not exist on the phone, the next one runs.
+`android_set_wifi_enabled`, `android_set_bluetooth_enabled`, `android_set_mobile_data_enabled`, `android_set_airplane_mode`, `android_set_nfc_enabled` and `android_set_location_enabled` take one required boolean, `enabled`. A tool does nothing when the switch is already in that state; otherwise it runs its first command, reads the exit code and the output (Android's commands often exit 0 when they fail), then reads the switch back for up to 8 seconds. When the command does not exist on the phone, fails, or leaves the switch unchanged, the next command runs the same way. When every command failed, the error says what Android did with each one: the exit code, a command it killed (for example "was killed (signal 9, exit 137)"), a command missing on this version, or a switch that did not change, followed by their output.
 
 | Tool | Commands |
 |---|---|
@@ -39,8 +40,12 @@ The shell commands were checked in the Android source code from Android 13 to 17
 | `android_set_bluetooth_enabled` | `cmd bluetooth_manager enable\|disable`, then `svc bluetooth enable\|disable` |
 | `android_set_mobile_data_enabled` | `svc data enable\|disable`, then `cmd phone data enable\|disable` |
 | `android_set_airplane_mode` | `cmd connectivity airplane-mode enable\|disable` |
-| `android_set_nfc_enabled` | `svc nfc enable\|disable`, then `cmd nfc enable-nfc\|disable-nfc` |
+| `android_set_nfc_enabled` | `cmd nfc enable-nfc\|disable-nfc '[persist]'`, then `svc nfc enable\|disable` |
 | `android_set_location_enabled` | `cmd location set-location-enabled true\|false` |
+
+`android_set_nfc_enabled` tries the NFC service's own command first: on a Pixel with Android 17, Android kills `svc nfc disable` (exit 137) and NFC stays on. Turning NFC off with it is kept after a reboot, as with `svc nfc` and the Settings switch.
+
+`android_set_mobile_data_enabled` reads the switch back the way `android_get_network_state` reports it (`mobile_data_enabled`, the data switch of the SIM Android uses for data). Read the state there: Android keeps the switch per SIM when the SIM has its own setting (`mobile_data` followed by its subscription id), so the global `mobile_data` setting does not move.
 
 `android_set_hotspot_enabled` starts a hotspot with `cmd wifi start-softap` when `enabled` is `true`, with the `ssid` (1 to 32 bytes), `security` (`wpa2` by default, `wpa3`, `wpa3_transition` or `open`), `password` (8 to 63 printable ASCII characters, unless open) and an optional preferred `band` (`2`, `5`, `6` or `any`) you give, and stops the hotspot with `cmd wifi stop-softap` when it is `false`, which also stops one started in Settings. Starting fails when a hotspot is already on (Android refuses a second one), and a password with `open` is refused. Android's command starts the hotspot without sharing the mobile internet through it, as its own help says; sharing the connection stays in Settings, Network & internet, Hotspot & tethering.
 

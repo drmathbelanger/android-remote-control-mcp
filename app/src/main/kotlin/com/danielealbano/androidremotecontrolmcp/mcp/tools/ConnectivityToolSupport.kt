@@ -2,7 +2,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandResult
-import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
@@ -102,28 +101,19 @@ internal object ConnectivityShell {
     private const val OUTPUT_SNIPPET_CHARS = 600
     private const val POLL_INTERVAL_MS = 250L
     private const val ROOT_ONLY_MARKER = "does not have access to"
+    private const val SIGNAL_EXIT_BASE = 128
+    private const val MAX_SIGNAL = 64
+
+    /** What `cmd` prints, with exit code 0, for a service that has no shell command (Binder.onShellCommand). */
+    private const val NO_SHELL_COMMAND = "No shell command implementation"
     private val MISSING_MARKERS = listOf("Unknown command", "Can't find service", "not found")
     private val FAILURE_MARKERS = listOf("exception", "failed")
 
-    /**
-     * Runs [commands] in turn, moving to the next only while the previous one does not exist on this Android version
-     * (unknown command, service or binary), and returns the last run.
-     */
-    suspend fun runFirstAvailable(
-        runner: ElevatedCommandRunner,
-        commands: List<String>,
-        justification: String,
-    ): ElevatedRun {
-        var run = ElevatedRun(commands.first(), runner.run(commands.first(), justification))
-        for (command in commands.drop(1)) {
-            if (!isMissing(run.result)) break
-            run = ElevatedRun(command, runner.run(command, justification))
-        }
-        return run
+    /** Whether the command does not exist on this Android version: unknown command, service, shell command, binary. */
+    fun isMissing(result: ElevatedCommandResult): Boolean {
+        val unknown = result.exitCode != 0 && MISSING_MARKERS.any { result.output.contains(it, ignoreCase = true) }
+        return unknown || result.output.contains(NO_SHELL_COMMAND)
     }
-
-    fun isMissing(result: ElevatedCommandResult): Boolean =
-        result.exitCode != 0 && MISSING_MARKERS.any { result.output.contains(it, ignoreCase = true) }
 
     fun isRootOnly(result: ElevatedCommandResult): Boolean = result.output.contains(ROOT_ONLY_MARKER)
 
@@ -150,23 +140,38 @@ internal object ConnectivityShell {
             )
         } else {
             McpToolException.ActionFailed(
-                withOutput("$action failed: '${run.command}' exited ${run.result.exitCode}.", run.result),
+                withOutput("$action failed: '${run.command}' ${exitText(run.result)}.", listOf(run)),
             )
         }
 
+    /** How the command ended: "exited 2", or "was killed (signal 9, exit 137)" when a signal stopped it. */
+    fun exitText(result: ElevatedCommandResult): String {
+        val signal = result.exitCode - SIGNAL_EXIT_BASE
+        return when {
+            signal in 1..MAX_SIGNAL -> "was killed (signal $signal, exit ${result.exitCode})"
+            result.exitCode == 0 -> "exited 0 without succeeding"
+            else -> "exited ${result.exitCode}"
+        }
+    }
+
     /**
-     * [message] followed by the output of [result], cut short. When there is output, the untrusted-content warning
-     * comes first, as the project's anti-prompt-injection rule asks.
+     * [message] followed by the output of each of [runs], cut short. When there is output, the untrusted-content
+     * warning comes first, as the project's anti-prompt-injection rule asks.
      */
     fun withOutput(
         message: String,
-        result: ElevatedCommandResult,
+        runs: List<ElevatedRun>,
     ): String {
-        val text = result.output.trim().take(OUTPUT_SNIPPET_CHARS)
-        return if (text.isEmpty()) {
-            "$message It printed nothing."
+        val outputs =
+            runs.mapNotNull { run ->
+                val output = run.result.output
+                val text = output.trim().take(OUTPUT_SNIPPET_CHARS)
+                if (text.isEmpty()) null else "Output of '${run.command}':\n$text"
+            }
+        return if (outputs.isEmpty()) {
+            "$message Nothing was printed."
         } else {
-            "${McpToolUtils.UNTRUSTED_CONTENT_WARNING}\n$message Its output:\n$text"
+            "${McpToolUtils.UNTRUSTED_CONTENT_WARNING}\n$message\n${outputs.joinToString("\n")}"
         }
     }
 
