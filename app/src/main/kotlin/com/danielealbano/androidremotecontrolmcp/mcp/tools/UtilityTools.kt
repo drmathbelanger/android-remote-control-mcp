@@ -16,6 +16,9 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.FindBy
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.NodeActionLabels
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ClipboardRead
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ClipboardReader
+import com.danielealbano.androidremotecontrolmcp.services.clipboard.ForegroundClipboardReader
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
@@ -35,15 +38,24 @@ import javax.inject.Inject
 /**
  * MCP tool: get_clipboard
  *
- * Gets the current clipboard text content. Accessibility services are exempt
- * from Android 10+ clipboard access restrictions.
+ * Gets the current clipboard text content through [clipboardReader]. Android lets only the focused app read the
+ * clipboard (Android 17 no longer exempts the accessibility service) and answers a refused read as an empty
+ * clipboard, so when the direct read gives no text the reader reads again from a transparent screen that has the
+ * window focus, and a refusal becomes an error instead of `null`.
  */
 class GetClipboardTool
     @Inject
     constructor(
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
         private val privacyToolGate: PrivacyToolGate,
+        private val clipboardReader: ClipboardReader,
     ) {
+        /** The tool with the [ForegroundClipboardReader], as [registerUtilityTools] builds it. */
+        constructor(
+            accessibilityServiceProvider: AccessibilityServiceProvider,
+            privacyToolGate: PrivacyToolGate,
+        ) : this(accessibilityServiceProvider, privacyToolGate, ForegroundClipboardReader())
+
         @Suppress("ThrowsCount", "UnusedParameter")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val context =
@@ -52,21 +64,20 @@ class GetClipboardTool
                         "Accessibility service is not enabled",
                     )
 
-            return try {
-                val clipboardManager =
-                    context.getSystemService(ClipboardManager::class.java)
-                        ?: throw McpToolException.ActionFailed(
-                            "ClipboardManager not available",
-                        )
-
-                val clip = clipboardManager.primaryClip
-                val text =
-                    if (clip != null && clip.itemCount > 0) {
-                        clip.getItemAt(0).text?.toString()
-                    } else {
-                        null
+            // Read outside the try below: the reader waits for its reading screen, and a cancelled call must stay
+            // cancelled; it catches its own failures and reports them as ClipboardRead.Failed
+            val text =
+                when (val read = clipboardReader.read(context)) {
+                    is ClipboardRead.Text -> {
+                        read.text
                     }
 
+                    is ClipboardRead.Failed -> {
+                        throw McpToolException.ActionFailed("Clipboard access failed: ${read.reason}")
+                    }
+                }
+
+            return try {
                 Log.d(TAG, "get_clipboard: text=${if (text != null) "${text.length} chars" else "null"}")
 
                 val resultJson =

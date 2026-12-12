@@ -6,6 +6,8 @@ These tools read and set the clipboard, wait for the screen to reach a state, an
 
 Returns the text of the clipboard as a JSON object, `{ "text": "clipboard content" }`, with `null` as the text when the clipboard is empty, and it takes no arguments, while it fails with permission denied when the accessibility service is not enabled and with an action failed error when the clipboard cannot be read.
 
+Android lets only the app in focus (or the default keyboard) read the clipboard, and answers any other app as if the clipboard were empty; Android 17 applies this to accessibility services too. So when the direct read finds no text, the app reads again from a transparent screen of its own that takes the window focus for a moment, then closes. A clipboard that is empty there is returned as `null`; when that screen cannot get the focus (the screen is off or locked), the call fails with an action failed error that says Android refused the read, instead of returning `null`.
+
 ## `android_set_clipboard`
 
 Puts `text` on the clipboard, replacing what was there, and returns `Clipboard set successfully (N characters)`, while it fails with invalid params when `text` is missing.
