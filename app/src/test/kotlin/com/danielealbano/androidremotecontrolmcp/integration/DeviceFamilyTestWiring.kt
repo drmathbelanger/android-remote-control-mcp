@@ -204,8 +204,10 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
 }
 
 /** The tool names (without prefix) of the Settings, MCP Tools category headed by [header]. */
-fun categoryToolNames(header: Int): List<String> =
-    ALL_TOOL_CATEGORIES.single { it.header == header }.tools.map { it.toolName }
+fun categoryToolNames(header: Int): List<String> {
+    val category = ALL_TOOL_CATEGORIES.single { it.header == header }
+    return category.tools.map { it.toolName }
+}
 
 /** The tools of the device tool families, without prefix: every tool after the 93 core tools. */
 val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
@@ -375,7 +377,8 @@ object DeviceFamilyAssertions {
         client: Client,
         vararg headers: Int,
     ) {
-        val listed = client.listTools().tools.map { it.name }.toSet()
+        val tools = client.listTools().tools
+        val listed = tools.map { it.name }.toSet()
         val expected = headers.flatMap { categoryToolNames(it) }
         assertTrue(expected.isNotEmpty())
         expected.forEach { assertTrue("android_$it" in listed, "android_$it is not listed in $listed") }

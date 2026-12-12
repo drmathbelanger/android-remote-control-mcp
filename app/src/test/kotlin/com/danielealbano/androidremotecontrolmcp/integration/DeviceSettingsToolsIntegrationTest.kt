@@ -38,9 +38,9 @@ class DeviceSettingsToolsIntegrationTest {
     fun `get_setting returns the value Android holds, marked untrusted`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            coEvery {
-                deps.families.deviceSettings.systemSettings.get(SettingsNamespace.SYSTEM, "screen_off_timeout")
-            } returns SettingRead("30000", SettingSource.API)
+            val settings = deps.families.deviceSettings.systemSettings
+            coEvery { settings.get(SettingsNamespace.SYSTEM, "screen_off_timeout") } returns
+                SettingRead("30000", SettingSource.API)
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
                 val result =

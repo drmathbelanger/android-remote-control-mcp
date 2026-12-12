@@ -45,7 +45,8 @@ class KeysAutomationToolsIntegrationTest {
     fun `list_key_codes returns the keys matching the filter`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            every { deps.families.keysAutomation.keyCodeCatalog.all() } returns
+            val catalog = deps.families.keysAutomation.keyCodeCatalog
+            every { catalog.all() } returns
                 listOf(
                     KeyCodeInfo("KEYCODE_HOME", HOME, mediaSessionKey = false),
                     KeyCodeInfo("KEYCODE_VOLUME_UP", VOLUME_UP, mediaSessionKey = false),

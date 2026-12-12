@@ -28,7 +28,8 @@ class ToolCatalogIntegrationTest {
     fun `every registered tool is listed in Settings, MCP Tools, and every listed tool is registered`() =
         runTest {
             McpIntegrationTestHelper.withTestApplication { client, _ ->
-                val registered = client.listTools().tools.map { it.name.removePrefix("android_") }.toSet()
+                val tools = client.listTools().tools
+                val registered = tools.map { it.name.removePrefix("android_") }.toSet()
                 val listed = ALL_TOOL_CATEGORIES.flatMap { category -> category.tools.map { it.toolName } }.toSet()
 
                 assertEquals(emptySet<String>(), registered - listed, "registered but not in Settings, MCP Tools")

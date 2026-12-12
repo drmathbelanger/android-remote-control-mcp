@@ -36,7 +36,8 @@ class DeviceStatusToolsIntegrationTest {
     fun `get_memory_status returns the memory of the phone`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            coEvery { deps.families.deviceStatus.status.memory() } returns
+            val status = deps.families.deviceStatus.status
+            coEvery { status.memory() } returns
                 MemoryStatus(
                     totalBytes = TOTAL,
                     availableBytes = AVAILABLE,
