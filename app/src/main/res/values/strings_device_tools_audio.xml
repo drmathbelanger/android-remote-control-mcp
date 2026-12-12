@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Title of the notification shown while an AI agent records the microphone through the audio tools -->
+    <string name="audio_recording_notification_title">Recording audio for the MCP server</string>
+</resources>
