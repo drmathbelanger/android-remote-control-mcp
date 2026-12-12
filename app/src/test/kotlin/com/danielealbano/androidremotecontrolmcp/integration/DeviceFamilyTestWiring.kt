@@ -19,6 +19,7 @@ import com.danielealbano.androidremotecontrolmcp.services.mcp.KeysAutomationTool
 import com.danielealbano.androidremotecontrolmcp.services.mcp.RemindersToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ScheduledActionToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.SmsToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.TelephonyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.reminders.AgentNotificationPoster
 import com.danielealbano.androidremotecontrolmcp.services.reminders.ClockApp
 import com.danielealbano.androidremotecontrolmcp.services.reminders.ReminderClock
@@ -29,6 +30,12 @@ import com.danielealbano.androidremotecontrolmcp.services.reminders.ScheduledToo
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import com.danielealbano.androidremotecontrolmcp.services.sms.SmsMessaging
 import com.danielealbano.androidremotecontrolmcp.services.sms.SmsRepository
+import com.danielealbano.androidremotecontrolmcp.services.telephony.BlockedNumberStore
+import com.danielealbano.androidremotecontrolmcp.services.telephony.CallCompanion
+import com.danielealbano.androidremotecontrolmcp.services.telephony.CallLogWriter
+import com.danielealbano.androidremotecontrolmcp.services.telephony.InCallAudioPlatform
+import com.danielealbano.androidremotecontrolmcp.services.telephony.UssdSender
+import com.danielealbano.androidremotecontrolmcp.services.telephony.VoicemailStore
 import io.mockk.every
 import io.mockk.mockk
 import io.modelcontextprotocol.kotlin.sdk.client.Client
@@ -101,6 +108,13 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
         )
 
+    val callLogWriter: CallLogWriter = mockk(relaxed = true)
+    val ussdSender: UssdSender = mockk(relaxed = true)
+    val inCallAudio: InCallAudioPlatform = mockk(relaxed = true)
+    val callCompanion: CallCompanion = mockk(relaxed = true)
+    val blockedNumbers: BlockedNumberStore = mockk(relaxed = true)
+    val voicemails: VoicemailStore = mockk(relaxed = true)
+
     val smsRepository: SmsRepository = mockk(relaxed = true)
     val smsMessaging: SmsMessaging = mockk(relaxed = true)
     val apkStager: ApkStager = mockk(relaxUnitFun = true)
@@ -164,6 +178,16 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
                 ScheduledActionToolDeps(f.scheduledActions, f.scheduledToolDirectory, f.remindersRearmer),
             ),
         deviceStatus = f.deviceStatus,
+        telephony =
+            TelephonyToolDeps(
+                McpIntegrationTestHelper.callsToolDeps(deps),
+                f.callLogWriter,
+                f.ussdSender,
+                f.inCallAudio,
+                f.callCompanion,
+                f.blockedNumbers,
+                f.voicemails,
+            ),
     )
 }
 
@@ -297,6 +321,21 @@ val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
         "read_logcat",
         "dumpsys",
         "list_dumpsys_services",
+        // Calls (advanced)
+        "add_call_log_entry",
+        "delete_call_log_entries",
+        "send_ussd",
+        "get_call_audio_state",
+        "set_call_speakerphone",
+        "set_call_muted",
+        "send_dtmf",
+        "list_blocked_numbers",
+        "block_number",
+        "unblock_number",
+        "list_voicemails",
+        "get_voicemail",
+        "delete_voicemail",
+        "get_voicemail_number",
     )
 
 /** The checks every device family integration test makes on its Settings, MCP Tools categories. */
