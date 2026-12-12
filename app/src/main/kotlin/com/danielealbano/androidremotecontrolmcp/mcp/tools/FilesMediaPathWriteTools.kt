@@ -16,11 +16,11 @@ private const val PARAM_CONTENT = "content"
 private fun contentSchema(contentDescription: String): ToolSchema {
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", PATH_DESCRIPTION)
+            schemaProperty(PARAM_SHARED_PATH, "string", PATH_DESCRIPTION)
             schemaProperty(PARAM_CONTENT, "string", contentDescription)
             enumProperty(PARAM_ENCODING, ENCODINGS, "text: UTF-8 text; base64: bytes in Base64", ENCODING_TEXT)
         }
-    return ToolSchema(properties = properties, required = listOf(PARAM_PATH, PARAM_CONTENT))
+    return ToolSchema(properties = properties, required = listOf(PARAM_SHARED_PATH, PARAM_CONTENT))
 }
 
 private fun transferSchema(): ToolSchema {
@@ -36,10 +36,10 @@ private fun transferSchema(): ToolSchema {
 private fun deleteSchema(): ToolSchema {
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", PATH_DESCRIPTION)
+            schemaProperty(PARAM_SHARED_PATH, "string", PATH_DESCRIPTION)
             schemaProperty(PARAM_RECURSIVE, "boolean", "Delete a folder and everything in it", JsonPrimitive(false))
         }
-    return ToolSchema(properties = properties, required = listOf(PARAM_PATH))
+    return ToolSchema(properties = properties, required = listOf(PARAM_SHARED_PATH))
 }
 
 /** The `source`, `destination` and `overwrite` of a copy or a move. */
@@ -67,7 +67,7 @@ class WritePathHandler(
     private val writer: SharedFileWriter,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val bytes = contentBytes(arguments)
         val written = writer.write(path, bytes)
         return McpToolUtils.textResult("File written successfully: $written (${bytes.size} bytes)")
@@ -102,7 +102,7 @@ class AppendPathHandler(
     private val writer: SharedFileWriter,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val newSize = writer.append(path, contentBytes(arguments))
         return McpToolUtils.textResult("Content appended successfully to: $path (now $newSize bytes)")
     }
@@ -206,7 +206,7 @@ class DeletePathHandler(
     private val writer: SharedFileWriter,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val deleted = writer.delete(path, McpToolUtils.optionalBoolean(arguments, PARAM_RECURSIVE, false))
         return McpToolUtils.textResult("Deleted $path ($deleted entr${if (deleted == 1) "y" else "ies"})")
     }
@@ -240,7 +240,7 @@ class MakeDirectoryHandler(
     private val writer: SharedFileWriter,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val created = writer.makeDirectory(path)
         return McpToolUtils.textResult(if (created) "Folder created: $path" else "Folder already exists: $path")
     }

@@ -9,7 +9,7 @@ import java.util.Base64
 // The argument readers the storage and media tools share
 
 /** The parameter of the path tools. */
-internal const val PARAM_PATH = "path"
+internal const val PARAM_SHARED_PATH = "path"
 
 /** What the `path` parameter of every path tool means. */
 internal const val PATH_DESCRIPTION = "Absolute path in shared storage, e.g. /storage/emulated/0/Download/report.pdf"

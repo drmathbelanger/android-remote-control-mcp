@@ -36,7 +36,11 @@ private const val NO_PRINTING = "This device does not support printing"
 private fun printFileSchema(): ToolSchema {
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", "Absolute path of a PDF or image in shared storage (All files access)")
+            schemaProperty(
+                PARAM_SHARED_PATH,
+                "string",
+                "Absolute path of a PDF or image in shared storage (All files access)",
+            )
             schemaProperty(PARAM_MEDIA_ID, "integer", "Or the id of a gallery image, from search_media")
         }
     return ToolSchema(properties = properties, required = emptyList())
@@ -94,10 +98,10 @@ class PrintFileHandler(
     private val launcher: PrintLauncher,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = optionalStringOrNull(arguments, PARAM_PATH)
+        val path = optionalStringOrNull(arguments, PARAM_SHARED_PATH)
         val mediaId = optionalLongOrNull(arguments, PARAM_MEDIA_ID)
         if ((path == null) == (mediaId == null)) {
-            throw McpToolException.InvalidParams("Give exactly one of '$PARAM_PATH' or '$PARAM_MEDIA_ID'")
+            throw McpToolException.InvalidParams("Give exactly one of '$PARAM_SHARED_PATH' or '$PARAM_MEDIA_ID'")
         }
         if (!launcher.isPrintingSupported()) throw McpToolException.ActionFailed(NO_PRINTING)
         val request = if (path != null) requestForPath(path) else requestForMedia(mediaId ?: 0L)

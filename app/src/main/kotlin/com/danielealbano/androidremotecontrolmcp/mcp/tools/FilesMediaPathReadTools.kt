@@ -42,38 +42,38 @@ internal fun fileInfoJson(info: FileInfo): JsonObject =
 /** The schema of a tool whose only parameter is `path`. */
 internal fun pathOnlySchema(): ToolSchema =
     ToolSchema(
-        properties = buildJsonObject { schemaProperty(PARAM_PATH, "string", PATH_DESCRIPTION) },
-        required = listOf(PARAM_PATH),
+        properties = buildJsonObject { schemaProperty(PARAM_SHARED_PATH, "string", PATH_DESCRIPTION) },
+        required = listOf(PARAM_SHARED_PATH),
     )
 
 private fun listPathSchema(): ToolSchema {
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", "Absolute path of the folder, e.g. /storage/emulated/0")
+            schemaProperty(PARAM_SHARED_PATH, "string", "Absolute path of the folder, e.g. /storage/emulated/0")
             schemaProperty(PARAM_OFFSET, "integer", "Entries to skip", JsonPrimitive(0))
             schemaProperty(PARAM_LIMIT, "integer", "Entries to return (max $MAX_PAGE)", JsonPrimitive(MAX_PAGE))
         }
-    return ToolSchema(properties = properties, required = listOf(PARAM_PATH))
+    return ToolSchema(properties = properties, required = listOf(PARAM_SHARED_PATH))
 }
 
 private fun readPathSchema(): ToolSchema {
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", PATH_DESCRIPTION)
+            schemaProperty(PARAM_SHARED_PATH, "string", PATH_DESCRIPTION)
             enumProperty(PARAM_ENCODING, ENCODINGS, "text: numbered lines; base64: byte chunks", ENCODING_TEXT)
             schemaProperty(PARAM_OFFSET, "integer", "text: first line, from 1", JsonPrimitive(1))
             schemaProperty(PARAM_LIMIT, "integer", "text: lines (max $MAX_LINES)", JsonPrimitive(MAX_LINES))
             schemaProperty(PARAM_BYTE_OFFSET, "integer", "base64: first byte, from 0", JsonPrimitive(0))
             schemaProperty(PARAM_BYTE_COUNT, "integer", "base64: bytes (max $MAX_BYTES)", JsonPrimitive(MAX_BYTES))
         }
-    return ToolSchema(properties = properties, required = listOf(PARAM_PATH))
+    return ToolSchema(properties = properties, required = listOf(PARAM_SHARED_PATH))
 }
 
 private fun searchPathsSchema(): ToolSchema {
     val types = SharedEntryType.entries.map { it.jsonValue }
     val properties =
         buildJsonObject {
-            schemaProperty(PARAM_PATH, "string", "Absolute path of the folder to search in")
+            schemaProperty(PARAM_SHARED_PATH, "string", "Absolute path of the folder to search in")
             schemaProperty("name", "string", "Glob on names, e.g. *.pdf", JsonPrimitive("*"))
             enumProperty("type", types, "Kind of entries", SharedEntryType.ANY.jsonValue)
             schemaProperty(
@@ -90,7 +90,7 @@ private fun searchPathsSchema(): ToolSchema {
                 JsonPrimitive(DEFAULT_SEARCH_LIMIT),
             )
         }
-    return ToolSchema(properties = properties, required = listOf(PARAM_PATH))
+    return ToolSchema(properties = properties, required = listOf(PARAM_SHARED_PATH))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ class ListPathHandler(
     private val reader: SharedFileReader,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val offset = intInRange(arguments, PARAM_OFFSET, 0, 0..Int.MAX_VALUE)
         val result = reader.list(path, offset, intInRange(arguments, PARAM_LIMIT, MAX_PAGE, 1..MAX_PAGE))
         val json =
@@ -193,7 +193,7 @@ class StatPathHandler(
     private val reader: SharedFileReader,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val stat = reader.stat(McpToolUtils.requireString(arguments, PARAM_PATH))
+        val stat = reader.stat(McpToolUtils.requireString(arguments, PARAM_SHARED_PATH))
         val json =
             buildJsonObject {
                 fileInfoJson(stat.entry).forEach { (key, value) -> put(key, value) }
@@ -238,7 +238,7 @@ class ReadPathHandler(
     private val reader: SharedFileReader,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        val path = McpToolUtils.requireString(arguments, PARAM_PATH)
+        val path = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH)
         val base64 = requireEncoding(arguments) == ENCODING_BASE64
         return if (base64) readBytes(path, arguments) else readText(path, arguments)
     }
@@ -313,7 +313,7 @@ class SearchPathsHandler(
                 ?: throw McpToolException.InvalidParams("Parameter 'type' must be file, directory or any")
         val request =
             SharedSearchRequest(
-                directory = McpToolUtils.requireString(arguments, PARAM_PATH),
+                directory = McpToolUtils.requireString(arguments, PARAM_SHARED_PATH),
                 namePattern = McpToolUtils.optionalString(arguments, "name", "*").ifEmpty { "*" },
                 type = type,
                 maxDepth = intInRange(arguments, PARAM_MAX_DEPTH, DEFAULT_SEARCH_DEPTH, 1..MAX_DEPTH),
