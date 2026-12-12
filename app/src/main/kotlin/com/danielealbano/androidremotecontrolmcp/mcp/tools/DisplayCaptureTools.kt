@@ -24,6 +24,11 @@ internal const val CONSENT_HINT =
     "Android is showing its screen capture consent dialog: it must be approved on the device (the touch tools can " +
         "tap its start button), then call get_screen_recording_state."
 
+/** What `start_screen_recording` adds to its answer when the screen is off at the start. */
+internal const val SCREEN_OFF_WARNING =
+    "WARNING: the screen is off. Android captures no frame while it is off, and a recording that ends without any " +
+        "frame fails (its file is deleted). Turn the screen on with wake_screen, then start again."
+
 /** The screen capture tools, in registration order. */
 internal fun displayCaptureHandlers(deps: DisplayToolDeps): List<DisplayToolHandler> =
     listOf(
@@ -152,13 +157,15 @@ class StartScreenRecordingHandler(
                 maxDurationSeconds = boundedInt(arguments, PARAM_MAX_DURATION, DEFAULT_DURATION, 1..MAX_DURATION),
                 maxDimension = boundedInt(arguments, PARAM_MAX_DIMENSION, DEFAULT_DIMENSION, DIMENSION_RANGE),
             )
+        val screenOff = !deps.power.state().interactive
         val status =
             try {
                 deps.capture.recording.start(request)
             } catch (e: IllegalStateException) {
                 throw McpToolException.ActionFailed("${e.message}; stop it first with stop_screen_recording", e)
             }
-        return McpToolUtils.textResult(recordingStatusText(status))
+        val text = recordingStatusText(status)
+        return McpToolUtils.textResult(if (screenOff) "$SCREEN_OFF_WARNING\n$text" else text)
     }
 
     override fun register(
@@ -168,8 +175,8 @@ class StartScreenRecordingHandler(
         registrar.addTool(
             TOOL_NAME,
             "$toolNamePrefix$TOOL_NAME",
-            "Starts recording the screen (video, MP4) to a file. Android shows a consent dialog that must be " +
-                "approved. Stop with stop_screen_recording.",
+            "Starts recording the screen (video, MP4) to a file; the screen must be on. Android shows a consent " +
+                "dialog that must be approved. Stop with stop_screen_recording.",
             ToolSchema(
                 properties =
                     buildJsonObject {

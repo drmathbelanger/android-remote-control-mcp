@@ -1,7 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.services.display
 
 import android.net.Uri
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -13,8 +15,13 @@ import org.junit.jupiter.api.Test
 
 @DisplayName("Screen recording session and sizing")
 class ScreenRecordingSessionTest {
-    private val session = ScreenRecordingSession()
     private val uri = mockk<Uri>()
+    private val remover =
+        mockk<RecordingFileRemover> {
+            every { isEmpty(uri) } returns false
+            every { remove(uri) } returns true
+        }
+    private val session = ScreenRecordingSession(remover)
     private val request = ScreenRecordingRequest("loc", "rec/a.mp4", 60, 1280)
 
     @Test
@@ -54,6 +61,60 @@ class ScreenRecordingSessionTest {
 
         assertFalse(session.recording(720, 1600, 10L) {})
         assertEquals(ScreenRecordingState.FAILED, session.status.value.state)
+    }
+
+    @Test
+    fun `deletes the file of a recording that failed after the file was opened`() {
+        session.begin(request, uri)
+        session.takePending()
+        session.outputOpened()
+        session.recording(720, 1600, 10L) {}
+
+        session.failed("No frame was written.")
+
+        assertEquals("No frame was written. The unplayable file was deleted.", session.status.value.error)
+        verify(exactly = 1) { remover.remove(uri) }
+    }
+
+    @Test
+    fun `says where the file was left when it cannot be deleted`() {
+        every { remover.remove(uri) } returns false
+        session.begin(request, uri)
+        session.outputOpened()
+
+        session.failed("No frame was written.")
+
+        assertTrue(session.status.value.error!!.contains("left at loc/rec/a.mp4"))
+    }
+
+    @Test
+    fun `deletes the empty file created for a recording whose consent was refused`() {
+        every { remover.isEmpty(uri) } returns true
+        session.begin(request, uri)
+
+        session.failed("refused")
+
+        verify(exactly = 1) { remover.remove(uri) }
+    }
+
+    @Test
+    fun `keeps a file that had content when the consent is refused`() {
+        session.begin(request, uri)
+
+        session.failed("refused")
+
+        verify(exactly = 0) { remover.remove(any()) }
+    }
+
+    @Test
+    fun `keeps the file of a finished recording`() {
+        session.begin(request, uri)
+        session.outputOpened()
+        session.recording(720, 1600, 10L) {}
+
+        session.finished(4_000L, 99L)
+
+        verify(exactly = 0) { remover.remove(any()) }
     }
 
     @Test

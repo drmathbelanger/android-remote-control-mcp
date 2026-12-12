@@ -102,6 +102,7 @@ class ScreenRecordingService : Service() {
         val bounds = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
         val size = ScreenRecordingSizing.videoSize(bounds.width(), bounds.height(), pending.request.maxDimension)
         val fd = openRecordingOutput(contentResolver, pending.uri)
+        session.outputOpened()
         output = fd
         val mediaRecorder =
             newScreenRecorder(this, size, pending.request.maxDurationSeconds, fd) { finishRecording() }
