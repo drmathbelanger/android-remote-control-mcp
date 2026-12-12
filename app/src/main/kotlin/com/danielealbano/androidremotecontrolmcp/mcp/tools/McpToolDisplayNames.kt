@@ -260,6 +260,25 @@ internal val ALL_TOOL_CATEGORIES: List<ToolCategory> =
             ),
         ),
         ToolCategory(
+            R.string.mcp_tools_category_calls_advanced,
+            listOf(
+                ToolEntry("add_call_log_entry", R.string.mcp_tool_add_call_log_entry),
+                ToolEntry("delete_call_log_entries", R.string.mcp_tool_delete_call_log_entries),
+                ToolEntry("send_ussd", R.string.mcp_tool_send_ussd),
+                ToolEntry("get_call_audio_state", R.string.mcp_tool_get_call_audio_state),
+                ToolEntry("set_call_speakerphone", R.string.mcp_tool_set_call_speakerphone),
+                ToolEntry("set_call_muted", R.string.mcp_tool_set_call_muted),
+                ToolEntry("send_dtmf", R.string.mcp_tool_send_dtmf),
+                ToolEntry("list_blocked_numbers", R.string.mcp_tool_list_blocked_numbers),
+                ToolEntry("block_number", R.string.mcp_tool_block_number),
+                ToolEntry("unblock_number", R.string.mcp_tool_unblock_number),
+                ToolEntry("list_voicemails", R.string.mcp_tool_list_voicemails),
+                ToolEntry("get_voicemail", R.string.mcp_tool_get_voicemail),
+                ToolEntry("delete_voicemail", R.string.mcp_tool_delete_voicemail),
+                ToolEntry("get_voicemail_number", R.string.mcp_tool_get_voicemail_number),
+            ),
+        ),
+        ToolCategory(
             R.string.mcp_tools_category_sms,
             listOf(
                 ToolEntry("list_sms_threads", R.string.mcp_tool_list_sms_threads),

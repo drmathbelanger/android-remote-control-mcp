@@ -30,6 +30,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSharingTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerShellTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSmsTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerSystemActionTools
+import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTelephonyTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTextInputTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerTouchActionTools
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.registerUtilityTools
@@ -227,4 +228,5 @@ fun registerDeviceFamilyTools(
     registerFilesMediaTools(registrar, families.filesMedia, toolNamePrefix, perms)
     registerRemindersTools(registrar, families.reminders, toolNamePrefix, perms)
     registerDeviceStatusTools(registrar, families.deviceStatus, toolNamePrefix, perms)
+    registerTelephonyTools(registrar, families.telephony, privacy, toolNamePrefix, perms)
 }

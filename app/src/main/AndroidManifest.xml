@@ -49,6 +49,14 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
 
+    <!-- Advanced calls tools: call log writes, in-call microphone mute, call companion (DTMF, routing); the call
+         companion app op is set to allow with adb only -->
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission
+        android:name="android.permission.MANAGE_ONGOING_CALLS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Calendar tools -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
@@ -326,6 +334,17 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection" />
+
+        <!-- Advanced calls: Telecom binds this call companion during calls once MANAGE_ONGOING_CALLS is allowed
+             (send_dtmf, routing); gated on BIND_INCALL_SERVICE, which only the system holds -->
+        <service
+            android:name=".services.telephony.CallCompanionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
 
         <!-- Reminders & scheduling: the app's own alarms, a reminder or a scheduled action that is due -->
         <receiver
