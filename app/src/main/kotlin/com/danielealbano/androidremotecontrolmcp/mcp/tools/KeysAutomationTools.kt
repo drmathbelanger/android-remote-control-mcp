@@ -64,7 +64,7 @@ private fun registerAutomationTools(
         ListTaskerTasksHandler(deps.taskerClient).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(StartVoiceAssistantHandler.TOOL_NAME)) {
-        StartVoiceAssistantHandler(deps.intentDispatcher).register(registrar, toolNamePrefix)
+        StartVoiceAssistantHandler(deps.intentDispatcher, deps.assistantResolver).register(registrar, toolNamePrefix)
     }
 }
 

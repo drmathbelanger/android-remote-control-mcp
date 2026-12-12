@@ -19,6 +19,24 @@ data class InputMethodEntry(
     val system: Boolean,
 )
 
+/** What came of a request for Android's keyboard picker. */
+enum class PickerOutcome {
+    /** The accessibility service saw the picker's window appear. */
+    SHOWN,
+
+    /** The accessibility service is not connected: the app can neither open its picker screen nor see the picker. */
+    NO_ACCESSIBILITY,
+
+    /** Android did not start the app's picker screen. */
+    NOT_STARTED,
+
+    /** The app's picker screen never got the window focus (screen off or locked, or another window kept it). */
+    NO_FOCUS,
+
+    /** The picker screen asked for the picker but no picker window appeared in time: Android ignored the request. */
+    IGNORED,
+}
+
 /** Reads and switches the input methods, without elevation. */
 interface InputMethodController {
     /** The installed input methods, with which are enabled and which is current. */
@@ -36,9 +54,8 @@ interface InputMethodController {
 
     /**
      * Opens Android's keyboard picker from a transparent activity of this app (Android shows the picker only to the
-     * focused window).
-     *
-     * @return true when the picker appeared.
+     * focused window), and reports [PickerOutcome.SHOWN] only once the accessibility service sees a new window of the
+     * system (package `android`), the picker, on the screen.
      */
-    suspend fun showPicker(): Boolean
+    suspend fun showPicker(): PickerOutcome
 }

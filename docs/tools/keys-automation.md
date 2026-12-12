@@ -13,7 +13,7 @@ Presses any Android key by its `KEYCODE_*` name or its number: volume, power, ca
 | `long_press` | boolean | `false` | Holds the key (elevated shell) |
 | `repeat` | integer | `1` | The number of presses, 1 to 20, sent in one command |
 
-Exactly one of `key` and `key_code` is given.
+Exactly one of `key` and `key_code` is given. On some phones (a Pixel on Android 17, for one) the first presses of a burst of volume keys only open the volume panel without changing the volume, so `repeat` can change it by fewer steps than asked while the panel is hidden.
 
 ```json
 { "key": "KEYCODE_MEDIA_PLAY_PAUSE" }
@@ -78,7 +78,7 @@ Enables or disables an installed keyboard with `ime enable <id>` or `ime disable
 
 ## `android_show_input_method_picker`
 
-Opens Android's keyboard picker on the phone, where a keyboard is chosen by touch. Android shows the picker only to the focused window, so the app opens a transparent screen of its own, asks for the picker from there, and closes that screen when the picker closes. It returns once the picker is on the screen, and fails when it did not appear within a few seconds: the screen must be on and unlocked, and the accessibility service enabled, which lets the app open its screen from the background.
+Opens Android's keyboard picker on the phone, where a keyboard is chosen by touch. Android shows the picker only to the window the input method service has as focused, so the app opens a transparent screen of its own, waits until that screen has the focus, asks for the picker from there (up to three times while the screen keeps the focus), and closes the screen when the picker closes. It answers that the picker is open only once the accessibility service sees the picker's window, a new window of the system (package `android`), on the screen. Otherwise it fails and says why: the accessibility service is off (it lets the app open its screen from the background and see the picker), Android did not start the screen, the screen never got the focus (the phone must be on and unlocked, with no other window holding the focus), or Android ignored the request and no picker window appeared within 5 seconds.
 
 ## `android_run_tasker_task`
 
@@ -102,7 +102,7 @@ Lists the user's named Tasker tasks, `name` and `project`, from Tasker's content
 
 ## `android_start_voice_assistant`
 
-Starts the phone's voice assistant, as its assistant button would.
+Starts the phone's voice assistant, as its assistant button would. The action is resolved first: when several apps handle it and none is the default for it, Android would only show its app chooser, so the tool starts the phone's default assistant app (Android Settings, Apps, Default apps, Digital assistant app) when that app handles the action, and otherwise starts nothing and fails with the candidate apps, instead of announcing an assistant that did not start. It returns `Voice assistant started (<mode>): <package>`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -112,4 +112,4 @@ Starts the phone's voice assistant, as its assistant button would.
 { "mode": "voice_command" }
 ```
 
-It fails with an action failed error when no app handles the action; a default assistant app is chosen in Android Settings, Apps, Default apps.
+It fails with an action failed error when no app handles the action, when Android would only show its app chooser, or when Android does not start the app.

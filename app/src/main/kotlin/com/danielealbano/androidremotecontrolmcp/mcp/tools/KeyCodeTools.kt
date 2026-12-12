@@ -106,7 +106,8 @@ class PressKeyCodeHandler(
             description =
                 "Presses any Android key by KEYCODE_* name or number (volume, power, camera, media, D-pad...). " +
                     "Media keys go to the playing app without elevation; other keys and long presses need the " +
-                    "elevated shell (Shizuku or root, Settings > Shell).",
+                    "elevated shell (Shizuku or root, Settings > Shell). On some phones the first presses of a " +
+                    "burst of volume keys only open the volume panel.",
             inputSchema =
                 ToolSchema(
                     properties =
