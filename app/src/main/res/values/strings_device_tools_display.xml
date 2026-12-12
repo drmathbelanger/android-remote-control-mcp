@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Title of the notification shown while the screen is being recorded for the AI agent -->
+    <string name="notification_screen_recording_title">Recording the screen</string>
+    <!-- Text of the notification shown while the screen is being recorded for the AI agent -->
+    <string name="notification_screen_recording_body">The AI agent asked to record the screen to a file</string>
+    <!-- Settings tab: title of the Unlock PIN entry and of its page, where the user stores the device PIN the agent types on the lock screen -->
+    <string name="settings_unlock_pin_title">Unlock PIN</string>
+    <!-- Settings tab: subtitle of the Unlock PIN entry -->
+    <string name="settings_unlock_pin_subtitle">PIN the agent types to unlock the device</string>
+    <!-- Unlock PIN page: warning shown at the top; the connector is the MCP connection of the AI agent -->
+    <string name="unlock_pin_risk">Anyone who can use this connector can unlock this device. The PIN is stored encrypted on the device and is never sent to the agent.</string>
+    <!-- Unlock PIN page: status line when a PIN is stored -->
+    <string name="unlock_pin_status_configured">A PIN is stored</string>
+    <!-- Unlock PIN page: status line when no PIN is stored -->
+    <string name="unlock_pin_status_not_configured">No PIN is stored: the agent cannot unlock the device</string>
+    <!-- Unlock PIN page: label of the field where the user types the device PIN -->
+    <string name="unlock_pin_field_label">Device PIN</string>
+    <!-- Unlock PIN page: error under the PIN field; %1$d and %2$d are the fewest and most digits allowed -->
+    <string name="unlock_pin_invalid">The PIN must be %1$d to %2$d digits</string>
+    <!-- Unlock PIN page: button that stores the typed PIN -->
+    <string name="unlock_pin_save">Save PIN</string>
+    <!-- Unlock PIN page: button that removes the stored PIN -->
+    <string name="unlock_pin_clear">Remove PIN</string>
+    <!-- Unlock PIN page: message shown when storing the PIN failed -->
+    <string name="unlock_pin_save_failed">The PIN could not be stored</string>
+</resources>

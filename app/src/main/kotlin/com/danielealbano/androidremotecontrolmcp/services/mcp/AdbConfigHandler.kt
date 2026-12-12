@@ -13,7 +13,9 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
+import com.danielealbano.androidremotecontrolmcp.data.repository.UnlockPinStore
 import com.danielealbano.androidremotecontrolmcp.data.repository.log
+import com.danielealbano.androidremotecontrolmcp.services.display.UnlockPinAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellAdbConfigApplier
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
@@ -28,7 +30,8 @@ import com.danielealbano.androidremotecontrolmcp.utils.RecentsUtils
  * Extracted from [AdbConfigReceiver] to allow unit testing without
  * Hilt's [dagger.hilt.android.AndroidEntryPoint] injection lifecycle.
  *
- * [isIpLiteral] tells an IP address literal from anything else, never resolving a host name.
+ * [isIpLiteral] tells an IP address literal from anything else, never resolving a host name. [unlockPinStore], when
+ * given, receives the `unlock_pin` / `unlock_pin_clear` extras (see [UnlockPinAdbConfigApplier]).
  */
 @Suppress("TooManyFunctions")
 class AdbConfigHandler(
@@ -37,6 +40,7 @@ class AdbConfigHandler(
     private val serverLogRepository: ServerLogRepository,
     private val arcTunnelEnrollment: ArcTunnelEnrollment,
     private val isIpLiteral: (String) -> Boolean = InetAddresses::isNumericAddress,
+    private val unlockPinStore: UnlockPinStore? = null,
 ) {
     private val shellAdbConfigApplier = ShellAdbConfigApplier(settingsRepository)
 
@@ -96,6 +100,7 @@ class AdbConfigHandler(
         applyDeviceSlug(intent)
         applyToolPermissions(intent)
         shellAdbConfigApplier.apply(intent)
+        unlockPinStore?.let { UnlockPinAdbConfigApplier(it).apply(intent) }
         applyStorageLocationPermissions(intent)
         applyArcTunnelEnroll(intent)
 

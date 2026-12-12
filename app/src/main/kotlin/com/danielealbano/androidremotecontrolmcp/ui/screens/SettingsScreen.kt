@@ -24,6 +24,7 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.SettingsInd
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ShellSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.StorageSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.TunnelSettingsScreen
+import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.UnlockPinSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.WifiMonitorScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.geofenceDestinations
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
@@ -98,6 +99,9 @@ fun SettingsScreen(
         }
         composable(SettingsRoute.Shell.route) {
             ShellSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(SettingsRoute.UnlockPin.route) {
+            UnlockPinSettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoute.Permissions.route) {
             PermissionsSettingsScreen(
