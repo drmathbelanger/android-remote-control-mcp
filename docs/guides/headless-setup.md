@@ -67,7 +67,7 @@ Shizuku access is needed only for elevated shell commands through Shizuku, and b
 
 ### Everything in one script
 
-The script below grants the runtime permissions of every tool and turns on both special accesses, with `APP_ID` set to the build you installed, and the commands after it check that the grants took effect.
+The script below grants the runtime permissions of the original tools and turns on both special accesses, while the accesses of the device tools follow in [their own section](#the-device-tools), with `APP_ID` set to the build you installed, and the commands after it check that the grants took effect.
 
 ```bash
 #!/usr/bin/env bash
@@ -118,6 +118,43 @@ adb shell dumpsys package <app-id> | grep -A40 "runtime permissions"
 # Whether the accessibility service is connected
 adb shell dumpsys accessibility | grep McpAccessibilityService
 ```
+
+### The device tools
+
+The device tools, from [storage and media](../tools/files-media.md) to [accounts and health](../tools/accounts-health.md), need more runtime permissions and special accesses, each granted once, and each tool page names those of its tools, while a tool whose access is missing fails with an error that gives the command to run. Many of them need no permission but the elevated shell, which [Shizuku access](#grant-the-permissions) and Settings, Shell, Allow elevated commands give, under the rules of the [shell tools](../tools/shell.md#elevation).
+
+```bash
+# SMS and MMS: reads, sends, and waiting for an incoming SMS
+adb shell pm grant <app-id> android.permission.READ_SMS
+adb shell pm grant <app-id> android.permission.SEND_SMS
+adb shell pm grant <app-id> android.permission.RECEIVE_SMS
+
+# Call log writes, paired Bluetooth devices, Wi-Fi scans, photo locations, step counter
+adb shell pm grant <app-id> android.permission.WRITE_CALL_LOG
+adb shell pm grant <app-id> android.permission.BLUETOOTH_CONNECT
+adb shell pm grant <app-id> android.permission.NEARBY_WIFI_DEVICES
+adb shell pm grant <app-id> android.permission.ACCESS_MEDIA_LOCATION
+adb shell pm grant <app-id> android.permission.ACTIVITY_RECOGNITION
+
+# Health Connect, one permission per record type, listed on the accounts and health page
+adb shell pm grant <app-id> android.permission.health.READ_STEPS
+
+# Special accesses
+adb shell appops set <app-id> MANAGE_EXTERNAL_STORAGE allow   # All files access
+adb shell appops set <app-id> GET_USAGE_STATS allow           # Usage access
+adb shell appops set <app-id> REQUEST_INSTALL_PACKAGES allow  # Install unknown apps
+adb shell appops set <app-id> WRITE_SETTINGS allow            # Modify system settings
+adb shell appops set <app-id> SCHEDULE_EXACT_ALARM allow      # Alarms & reminders
+adb shell appops set <app-id> MANAGE_ONGOING_CALLS allow      # The in-call tools, from the next call on
+adb shell cmd notification allow_dnd <app-id>                 # Do Not Disturb access
+adb shell pm grant <app-id> android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant <app-id> android.permission.READ_LOGS
+
+# Screen capture consent, tried ahead of time (Android may still ask)
+adb shell appops set <app-id> PROJECT_MEDIA allow
+```
+
+The Tasker tools need Tasker installed first, then `adb shell pm grant <app-id> net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` and the Allow External Access preference turned on in Tasker, under Preferences, Misc. A Health Connect permission that `pm grant` refuses is granted on Health Connect's own screen, which `android_open_health_permissions` opens on the phone, and the accesses Android keeps for the default SMS and phone apps cannot be granted at all, as [Permissions](permissions.md) explains.
 
 ## Configure the app
 
@@ -188,7 +225,7 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `block_local_network_downloads` | boolean | Refuses downloads from the phone, the local network and VPN addresses |
 | `download_timeout_seconds` | int | The download timeout, from 10 to 300 |
 | `device_slug` | string | The id added to the tool names |
-| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video` and `fresh_fix` of `get_location` |
+| `tool_permissions` | string, JSON | The tools and parameters to turn off, as `{"disabledTools":["tool_name"],"disabledParams":{"tool_name":["param"]}}`, with tool names without the `android_` prefix, and it replaces the whole list, so tools it does not name are turned back on, while the parameters that can be turned off are `include_screenshot` of `get_screen_state`, `audio` of `save_camera_video`, `fresh_fix` of `get_location` and `include_hidden` of `list_accounts` |
 | `storage_location_id` | string | An existing storage location, from `android_list_storage_locations` or Settings, Storage, required by the two extras below, where unknown ids are ignored |
 | `storage_allow_write` | boolean | Allows writing to that location |
 | `storage_allow_delete` | boolean | Allows deleting from that location |
@@ -204,8 +241,26 @@ Authentication is controlled by `--ez bearer_token_enabled <bool>` and `--ez oau
 | `shell_foreground_wait_seconds` | int | From 10 to 90 |
 | `shell_output_per_call_kib` | int | From 4 to 256 |
 | `shell_output_buffer_kib` | int | From 64 to 16384, where the limits of one broadcast can come in any order |
+| `unlock_pin` | string | The device PIN, 4 to 16 digits, that `android_unlock_with_pin` types on the lock screen, stored encrypted, where an invalid value is ignored, as the [unlock PIN](#the-unlock-pin) explains |
+| `unlock_pin_clear` | boolean | `true` removes the stored PIN, and wins over `unlock_pin` in the same broadcast |
 
 The process counts and the output kept per process are held to the 64 MiB budget of the [shell settings](configuration.md#shell), as they are in the app.
+
+### The unlock PIN
+
+The PIN that `android_unlock_with_pin` types is set in its own broadcast, so that it never sits in a command with other settings, and the same receiver removes it, while the app writes to logcat only that the PIN was updated or cleared, never the PIN itself.
+
+```bash
+adb shell am broadcast -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
+  -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
+  --es unlock_pin "<pin>"
+# Remove it
+adb shell am broadcast -a com.danielealbano.androidremotecontrolmcp.ADB_CONFIGURE \
+  -n <app-id>/com.danielealbano.androidremotecontrolmcp.services.mcp.AdbConfigReceiver \
+  --ez unlock_pin_clear true
+```
+
+Anyone who can use the server can unlock the phone once a PIN is stored, and the PIN typed in the command stays in the shell history of the computer, so set it where that history is not shared, or in the app, under Settings, Unlock PIN, and `android_get_screen_power_state` tells whether one is stored.
 
 ## Start and stop the server
 

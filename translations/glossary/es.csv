@@ -49,3 +49,39 @@ Grant,Conceder,button that grants a permission
 Dismiss,Descartar,button that hides a card or an alert
 Retry,Reintentar,button that tries an action again
 Revoke,Revocar,button that removes an AI client's access
+App Administration,Administración de apps,"a category of MCP tools: installing, removing and managing other apps"
+SMS & MMS,SMS y MMS,a category of MCP tools: text and picture messages
+Display & Power,Pantalla y energía,"a category of MCP tools: turning the screen on and off, the lock screen, brightness, rotation and screen recording"
+Keys & Input Methods,Teclas y métodos de entrada,a category of MCP tools: pressing any key of the phone and switching keyboards
+Automation,Automatización,a category of MCP tools: Tasker tasks and the voice assistant
+Device Settings,Ajustes del dispositivo,"a category of MCP tools: reading and changing the phone's own settings, flashlight, wallpaper and ringtones"
+Storage & Media,Archivos y multimedia,"a category of MCP tools: files anywhere in shared storage by path, the gallery, printing and casting"
+Reminders & Scheduling,Recordatorios y programación,"a category of MCP tools: notifications and reminders the AI agent posts, alarms and timers, tool calls scheduled for later"
+Device Status & Diagnostics,Estado y diagnóstico del dispositivo,"a category of MCP tools: battery, storage, memory, temperature, sensors, system log, restart and power off"
+Calls (Advanced),Llamadas (avanzadas),"a category of MCP tools: call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail"
+Connectivity,Conectividad,"a category of MCP tools: Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch"
+Accounts & Health,Cuentas y salud,a category of MCP tools: the phone's accounts and the health data of Health Connect
+Audio & Media,Audio y multimedia,"a category of MCP tools: volume, media players, speech, microphone, vibration"
+Unlock PIN,PIN de desbloqueo,"the device PIN stored in the app so an AI agent can unlock the lock screen, and the Settings page where it is stored"
+Agent notifications,Notificaciones del agente,"the notifications and reminders an AI agent posts on the phone, and their categories in Android Settings"
+screen recording,grabación de pantalla,a video of the phone's screen that an AI agent records to a file
+audio recording,grabación de audio,a recording of the microphone that an AI agent makes to a file
+lock screen,pantalla de bloqueo,Android's lock screen
+Health Connect,Health Connect,"Android's health data service, a product name (stays in English)"
+call log,registro de llamadas,"the phone's list of calls made, received and missed"
+blocked number,número bloqueado,a phone number whose calls and messages the phone refuses
+voicemail,mensaje de voz,a message a caller left on the mobile carrier's answering service
+Do Not Disturb,No molestar,"Android's Do Not Disturb mode, with Android's own name for it"
+alarm,alarma,an alarm of the phone's clock app
+reminder,recordatorio,"a reminder an AI agent sets, shown as a notification at its time"
+scheduled action,acción programada,a tool call an AI agent schedules to run later
+ringtone,tono de llamada,"a sound the phone plays for calls, notifications or alarms"
+flashlight,linterna,the phone's camera light used as a torch
+gallery,galería,the photos and videos on the phone
+media output,salida multimedia,"a device that plays the phone's sound or video, such as a speaker or a TV"
+app shortcut,acceso directo de app,"an action an app offers from its icon, such as New message"
+default app,app predeterminada,"the app Android opens for a role, such as the browser or the phone app"
+App Ops,App Ops,"Android's per-app operation settings, finer than permissions (a technical term)"
+system service,servicio del sistema,"an Android system service, whose state the app can print for the AI agent"
+path,ruta,"the location of a file or folder in the phone's storage, such as /sdcard/Download/a.txt"
+Tasker task,tarea de Tasker,"a task of Tasker, an automation app (Tasker stays in English)"

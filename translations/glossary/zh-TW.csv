@@ -49,3 +49,39 @@ Grant,授予,button that grants a permission
 Dismiss,關閉,button that hides a card or an alert
 Retry,重試,button that tries an action again
 Revoke,撤銷,button that removes an AI client's access
+App Administration,應用程式管控,"a category of MCP tools: installing, removing and managing other apps"
+SMS & MMS,簡訊與多媒體訊息,a category of MCP tools: text and picture messages
+Display & Power,顯示與電源,"a category of MCP tools: turning the screen on and off, the lock screen, brightness, rotation and screen recording"
+Keys & Input Methods,按鍵與輸入法,a category of MCP tools: pressing any key of the phone and switching keyboards
+Automation,自動化,a category of MCP tools: Tasker tasks and the voice assistant
+Device Settings,裝置設定,"a category of MCP tools: reading and changing the phone's own settings, flashlight, wallpaper and ringtones"
+Storage & Media,儲存空間與媒體,"a category of MCP tools: files anywhere in shared storage by path, the gallery, printing and casting"
+Reminders & Scheduling,提醒與排程,"a category of MCP tools: notifications and reminders the AI agent posts, alarms and timers, tool calls scheduled for later"
+Device Status & Diagnostics,裝置狀態與診斷,"a category of MCP tools: battery, storage, memory, temperature, sensors, system log, restart and power off"
+Calls (Advanced),通話（進階）,"a category of MCP tools: call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail"
+Connectivity,連線,"a category of MCP tools: Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch"
+Accounts & Health,帳戶與健康,a category of MCP tools: the phone's accounts and the health data of Health Connect
+Audio & Media,音訊與媒體,"a category of MCP tools: volume, media players, speech, microphone, vibration"
+Unlock PIN,解鎖 PIN,"the device PIN stored in the app so an AI agent can unlock the lock screen, and the Settings page where it is stored"
+Agent notifications,代理通知,"the notifications and reminders an AI agent posts on the phone, and their categories in Android Settings"
+screen recording,螢幕錄影,a video of the phone's screen that an AI agent records to a file
+audio recording,錄音,a recording of the microphone that an AI agent makes to a file
+lock screen,螢幕鎖定,Android's lock screen
+Health Connect,Health Connect,"Android's health data service, a product name (stays in English)"
+call log,通話記錄,"the phone's list of calls made, received and missed"
+blocked number,封鎖號碼,a phone number whose calls and messages the phone refuses
+voicemail,語音留言,a message a caller left on the mobile carrier's answering service
+Do Not Disturb,勿擾模式,"Android's Do Not Disturb mode, with Android's own name for it"
+alarm,鬧鐘,an alarm of the phone's clock app
+reminder,提醒,"a reminder an AI agent sets, shown as a notification at its time"
+scheduled action,排程動作,a tool call an AI agent schedules to run later
+ringtone,鈴聲,"a sound the phone plays for calls, notifications or alarms"
+flashlight,手電筒,the phone's camera light used as a torch
+gallery,相簿,the photos and videos on the phone
+media output,媒體輸出,"a device that plays the phone's sound or video, such as a speaker or a TV"
+app shortcut,應用程式捷徑,"an action an app offers from its icon, such as New message"
+default app,預設應用程式,"the app Android opens for a role, such as the browser or the phone app"
+App Ops,App Ops,"Android's per-app operation settings, finer than permissions (a technical term)"
+system service,系統服務,"an Android system service, whose state the app can print for the AI agent"
+path,路徑,"the location of a file or folder in the phone's storage, such as /sdcard/Download/a.txt"
+Tasker task,Tasker 工作,"a task of Tasker, an automation app (Tasker stays in English)"
