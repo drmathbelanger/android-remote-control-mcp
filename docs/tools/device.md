@@ -40,7 +40,7 @@ The call ends when `samples` events arrived or `duration_ms` passed, whichever c
 | `tag` | string | | Only this tag, 1 to 128 letters, digits and `_ . - $ /` |
 | `package_name` | string | | Only the logs of this installed app (logcat `--uid`) |
 | `since` | string | | Only the lines from this ISO-8601 date-time with offset, such as `2026-12-11T09:30:00-05:00` |
-| `lines` | integer | `200` | Newest lines returned, 1 to 5000 |
+| `lines` | integer | `200` | Newest lines returned, 1 to 5000, counted after the priority, tag and app filters |
 | `buffer` | string | `default` | `default` (main, system and crash), `main`, `system`, `crash`, `events`, `radio`, `all` |
 | `elevated` | boolean | | `true`: through the elevated shell; `false`: as the app with `READ_LOGS`; absent: `READ_LOGS` when the app holds it, the elevated shell otherwise |
 

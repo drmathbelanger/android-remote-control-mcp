@@ -20,7 +20,7 @@ interface LogcatReader {
     fun uidOf(packageName: String): Int?
 
     /**
-     * Runs `logcat` with [args] (a dump: the args include `-d` or `-t`) and returns its newest lines within [maxLines]
+     * Runs `logcat` with [args] (a dump: the args include `-d`) and returns its newest lines within [maxLines]
      * and [maxBytes].
      *
      * @throws com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.ActionFailed logcat could not start or

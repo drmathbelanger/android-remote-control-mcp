@@ -72,7 +72,7 @@ class ReadLogcatHandler(
             name = "$toolNamePrefix$TOOL_NAME",
             description =
                 "Returns the newest system log lines (logcat, threadtime format) filtered by priority, tag, app and " +
-                    "time, at most 'lines' lines and 48 KiB (older lines dropped first). As the app with READ_LOGS " +
+                    "time, at most 'lines' filtered lines and 48 KiB (oldest dropped). As the app with READ_LOGS " +
                     "(adb shell pm grant <app package> android.permission.READ_LOGS), Android 13+ shows only this " +
                     "app's logs while it is in the background (scope app_only_in_background); elevated: true, or no " +
                     "READ_LOGS, reads every app's logs ($ELEVATION_NOTE). Outside Privacy Mode.",
