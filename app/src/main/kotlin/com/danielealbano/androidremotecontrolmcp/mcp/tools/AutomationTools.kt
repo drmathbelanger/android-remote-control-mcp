@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantResolver
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantTarget
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.SendIntentRequest
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
@@ -218,23 +220,49 @@ class ListTaskerTasksHandler(
 
 /**
  * MCP tool handler for `start_voice_assistant`: starts the phone's assistant with [Intent.ACTION_ASSIST] (`assist`,
- * the default) or its voice command screen with [Intent.ACTION_VOICE_COMMAND] (`voice_command`).
+ * the default) or its voice command screen with [Intent.ACTION_VOICE_COMMAND] (`voice_command`). The action is
+ * resolved first ([AssistantResolver]): with several assistant apps and no default for the action, Android would only
+ * show its app chooser, so the default assistant app is started directly when it handles the action, and otherwise
+ * nothing is started and the error says so.
  */
 class StartVoiceAssistantHandler(
     private val intentDispatcher: IntentDispatcher,
+    private val resolver: AssistantResolver,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
         val mode = McpToolUtils.optionalString(arguments, PARAM_MODE, MODE_ASSIST)
         val action = ShellArgs.keyword(mode, MODES.keys, PARAM_MODE).let { MODES.getValue(it) }
-        val result = intentDispatcher.sendIntent(SendIntentRequest(type = "activity", action = action))
+        val target = resolver.resolve(action)
+        val packageName = launchPackage(target) ?: throw targetError(mode, target)
+        val request = SendIntentRequest(type = "activity", action = action, packageName = packageName)
+        val result = intentDispatcher.sendIntent(request)
         result.onFailure { error ->
-            throw McpToolException.ActionFailed(
-                "The assistant did not start: ${error.message ?: "unknown error"}. Choose a default assistant app " +
-                    "in Android Settings, Apps, Default apps",
-            )
+            throw McpToolException.ActionFailed("The assistant did not start: ${error.message ?: "unknown error"}")
         }
-        return McpToolUtils.textResult("Voice assistant started ($mode)")
+        val how = if (target is AssistantTarget.DefaultAssistant) DEFAULT_ASSISTANT_NOTE else ""
+        return McpToolUtils.textResult("Voice assistant started ($mode): $packageName$how")
     }
+
+    private fun launchPackage(target: AssistantTarget): String? =
+        when (target) {
+            is AssistantTarget.Direct -> target.packageName
+            is AssistantTarget.DefaultAssistant -> target.packageName
+            is AssistantTarget.Chooser, AssistantTarget.Unhandled -> null
+        }
+
+    private fun targetError(
+        mode: String,
+        target: AssistantTarget,
+    ): McpToolException =
+        McpToolException.ActionFailed(
+            if (target is AssistantTarget.Chooser) {
+                "Nothing was started: for $mode, Android would only show its app chooser between " +
+                    "${target.candidates.joinToString()}, as no default assistant app handles it. Set the digital " +
+                    "assistant app in Android Settings, Apps, Default apps (or pick one with Always on the phone)"
+            } else {
+                "No app handles $mode: install an assistant app, or choose one in Android Settings, Apps, Default apps"
+            },
+        )
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -264,6 +292,8 @@ class StartVoiceAssistantHandler(
         const val PARAM_MODE = "mode"
         const val MODE_ASSIST = "assist"
         const val MODE_VOICE_COMMAND = "voice_command"
+        private const val DEFAULT_ASSISTANT_NOTE =
+            ", the default assistant app (Android would otherwise have shown its app chooser)"
         private val MODES =
             mapOf(MODE_ASSIST to Intent.ACTION_ASSIST, MODE_VOICE_COMMAND to Intent.ACTION_VOICE_COMMAND)
     }

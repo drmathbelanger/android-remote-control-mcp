@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodController
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodEntry
+import com.danielealbano.androidremotecontrolmcp.services.inputmethods.PickerOutcome
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandResult
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import io.mockk.coEvery
@@ -41,7 +42,7 @@ class InputMethodToolsTest {
         every { controller.list() } returns listOf(current, other, disabled)
         every { controller.currentId() } returns CURRENT_ID
         every { controller.switchWithAccessibility(any()) } returns false
-        coEvery { controller.showPicker() } returns true
+        coEvery { controller.showPicker() } returns PickerOutcome.SHOWN
         coEvery { elevated.run(any(), any()) } returns ElevatedCommandResult(0, "", false)
     }
 
@@ -232,19 +233,52 @@ class InputMethodToolsTest {
         private val handler = ShowInputMethodPickerHandler(controller)
 
         @Test
-        @DisplayName("confirms the picker is open")
+        @DisplayName("confirms the picker is open only when its window was seen")
         fun pickerShown() =
             runTest {
                 assertTrue(text(handler.execute(null)).contains("picker is open"))
             }
 
         @Test
-        @DisplayName("fails when Android did not show the picker")
-        fun pickerNotShown() =
+        @DisplayName("fails, saying Android ignored the request, when no picker window was seen")
+        fun pickerIgnored() =
             runTest {
-                coEvery { controller.showPicker() } returns false
+                coEvery { controller.showPicker() } returns PickerOutcome.IGNORED
+
+                val error = assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+
+                assertTrue(error.message!!.contains("Android ignored the request"))
+            }
+
+        @Test
+        @DisplayName("fails, saying the picker screen never got the focus")
+        fun pickerScreenWithoutFocus() =
+            runTest {
+                coEvery { controller.showPicker() } returns PickerOutcome.NO_FOCUS
+
+                val error = assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+
+                assertTrue(error.message!!.contains("never got the focus"))
+            }
+
+        @Test
+        @DisplayName("fails when the picker screen did not start")
+        fun pickerScreenNotStarted() =
+            runTest {
+                coEvery { controller.showPicker() } returns PickerOutcome.NOT_STARTED
 
                 assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+            }
+
+        @Test
+        @DisplayName("needs the accessibility service")
+        fun pickerNeedsAccessibility() =
+            runTest {
+                coEvery { controller.showPicker() } returns PickerOutcome.NO_ACCESSIBILITY
+
+                val error = assertThrows<McpToolException.PermissionDenied> { handler.execute(null) }
+
+                assertTrue(error.message!!.contains("Accessibility service"))
             }
     }
 

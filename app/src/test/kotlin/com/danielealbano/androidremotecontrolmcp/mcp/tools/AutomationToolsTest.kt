@@ -2,6 +2,8 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import android.content.Intent
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantResolver
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantTarget
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.intents.SendIntentRequest
 import com.danielealbano.androidremotecontrolmcp.services.tasker.TaskerClient
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.assertThrows
 class AutomationToolsTest {
     private val tasker = mockk<TaskerClient>(relaxUnitFun = true)
     private val intentDispatcher = mockk<IntentDispatcher>()
+    private val assistantResolver = mockk<AssistantResolver>()
 
     @BeforeEach
     fun setUp() {
@@ -45,6 +48,7 @@ class AutomationToolsTest {
         every { tasker.status() } returns TaskerStatus(TaskerState.READY, TASKER_PACKAGE)
         every { tasker.listTasks() } returns listOf(TaskerTask("Lights", "Home"), TaskerTask("Loose", null))
         coEvery { intentDispatcher.sendIntent(any()) } returns Result.success(Unit)
+        every { assistantResolver.resolve(any()) } returns AssistantTarget.Direct(GOOGLE)
     }
 
     private fun text(result: CallToolResult): String = (result.content[0] as TextContent).text
@@ -223,31 +227,70 @@ class AutomationToolsTest {
     @Nested
     @DisplayName("start_voice_assistant")
     inner class StartVoiceAssistant {
-        private val handler = StartVoiceAssistantHandler(intentDispatcher)
+        private val handler = StartVoiceAssistantHandler(intentDispatcher, assistantResolver)
+
+        private fun request(
+            action: String,
+            packageName: String,
+        ) = SendIntentRequest(type = "activity", action = action, packageName = packageName)
 
         @Test
-        @DisplayName("starts the assistant by default")
+        @DisplayName("starts the assistant Android would start, by default")
         fun startsAssistant() =
             runTest {
-                handler.execute(null)
+                val result = handler.execute(null)
 
-                coVerify(exactly = 1) {
-                    intentDispatcher.sendIntent(SendIntentRequest(type = "activity", action = Intent.ACTION_ASSIST))
-                }
+                coVerify(exactly = 1) { intentDispatcher.sendIntent(request(Intent.ACTION_ASSIST, GOOGLE)) }
+                assertTrue(text(result).contains("started (assist): $GOOGLE"))
             }
 
         @Test
         @DisplayName("starts the voice command screen")
         fun startsVoiceCommand() =
             runTest {
+                every { assistantResolver.resolve(Intent.ACTION_VOICE_COMMAND) } returns AssistantTarget.Direct(GOOGLE)
+
                 val result = handler.execute(args("mode" to JsonPrimitive("voice_command")))
 
-                coVerify(exactly = 1) {
-                    intentDispatcher.sendIntent(
-                        SendIntentRequest(type = "activity", action = Intent.ACTION_VOICE_COMMAND),
-                    )
-                }
+                coVerify(exactly = 1) { intentDispatcher.sendIntent(request(Intent.ACTION_VOICE_COMMAND, GOOGLE)) }
                 assertTrue(text(result).contains("voice_command"))
+            }
+
+        @Test
+        @DisplayName("starts the default assistant app instead of Android's app chooser, and says so")
+        fun startsDefaultAssistantInsteadOfChooser() =
+            runTest {
+                every { assistantResolver.resolve(Intent.ACTION_ASSIST) } returns
+                    AssistantTarget.DefaultAssistant(GOOGLE)
+
+                val result = handler.execute(null)
+
+                coVerify(exactly = 1) { intentDispatcher.sendIntent(request(Intent.ACTION_ASSIST, GOOGLE)) }
+                assertTrue(text(result).contains("default assistant app"))
+            }
+
+        @Test
+        @DisplayName("starts nothing and says Android would only show its app chooser")
+        fun refusesChooser() =
+            runTest {
+                every { assistantResolver.resolve(Intent.ACTION_ASSIST) } returns
+                    AssistantTarget.Chooser(listOf(GOOGLE, OTHER_ASSISTANT))
+
+                val error = assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+
+                assertTrue(error.message!!.contains("app chooser"))
+                assertTrue(error.message!!.contains(OTHER_ASSISTANT))
+                coVerify(exactly = 0) { intentDispatcher.sendIntent(any()) }
+            }
+
+        @Test
+        @DisplayName("says no app handles the action")
+        fun refusesUnhandled() =
+            runTest {
+                every { assistantResolver.resolve(Intent.ACTION_ASSIST) } returns AssistantTarget.Unhandled
+
+                assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
+                coVerify(exactly = 0) { intentDispatcher.sendIntent(any()) }
             }
 
         @Test
@@ -259,8 +302,8 @@ class AutomationToolsTest {
             }
 
         @Test
-        @DisplayName("fails when no app handles the assistant")
-        fun failsWithoutAssistant() =
+        @DisplayName("fails when Android does not start the assistant")
+        fun failsWhenStartFails() =
             runTest {
                 coEvery { intentDispatcher.sendIntent(any()) } returns
                     Result.failure(IllegalArgumentException("No activity found to handle intent"))
@@ -274,5 +317,7 @@ class AutomationToolsTest {
     private companion object {
         const val APP_PACKAGE = "com.danielealbano.androidremotecontrolmcp"
         const val TASKER_PACKAGE = "net.dinglisch.android.taskerm"
+        const val GOOGLE = "com.google.android.googlequicksearchbox"
+        const val OTHER_ASSISTANT = "com.example.assistant"
     }
 }

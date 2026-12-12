@@ -2,7 +2,9 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodController
+import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodControllerImpl
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodEntry
+import com.danielealbano.androidremotecontrolmcp.services.inputmethods.PickerOutcome
 import com.danielealbano.androidremotecontrolmcp.services.shell.ElevatedCommandRunner
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellArgs
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -208,20 +210,47 @@ class SetInputMethodEnabledHandler(
 // show_input_method_picker
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** MCP tool handler for `show_input_method_picker`: opens Android's keyboard picker on the phone. */
+/**
+ * MCP tool handler for `show_input_method_picker`: opens Android's keyboard picker on the phone, and answers that it is
+ * open only once the accessibility service saw the picker's window ([PickerOutcome.SHOWN]).
+ */
 class ShowInputMethodPickerHandler(
     private val controller: InputMethodController,
 ) {
     @Suppress("UnusedParameter")
     suspend fun execute(arguments: JsonObject?): CallToolResult {
-        if (!controller.showPicker()) {
-            throw McpToolException.ActionFailed(
-                "Android did not show the keyboard picker. The screen must be on and unlocked, and the " +
-                    "accessibility service enabled so the app can open its picker screen from the background.",
-            )
-        }
-        return McpToolUtils.textResult("The keyboard picker is open on the phone")
+        val outcome = controller.showPicker()
+        if (outcome != PickerOutcome.SHOWN) throw pickerError(outcome)
+        return McpToolUtils.textResult("The keyboard picker is open on the phone (its window was seen on the screen)")
     }
+
+    private fun pickerError(outcome: PickerOutcome): McpToolException =
+        when (outcome) {
+            PickerOutcome.NO_ACCESSIBILITY -> {
+                McpToolException.PermissionDenied(
+                    "Accessibility service not enabled: the app needs it to open its picker screen from the " +
+                        "background and to see the picker. Enable it in Android Settings > Accessibility.",
+                )
+            }
+
+            PickerOutcome.NOT_STARTED -> {
+                McpToolException.ActionFailed("Android did not start the app's keyboard picker screen")
+            }
+
+            PickerOutcome.NO_FOCUS -> {
+                McpToolException.ActionFailed(
+                    "The keyboard picker did not appear: the app's picker screen never got the focus. The screen " +
+                        "must be on and unlocked, with no other window holding the focus.",
+                )
+            }
+
+            PickerOutcome.IGNORED, PickerOutcome.SHOWN -> {
+                McpToolException.ActionFailed(
+                    "The keyboard picker did not appear: Android ignored the request, no picker window was seen " +
+                        "within ${InputMethodControllerImpl.PICKER_TIMEOUT_MS / MILLIS_PER_SECOND} seconds.",
+                )
+            }
+        }
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -237,5 +266,6 @@ class ShowInputMethodPickerHandler(
 
     companion object {
         const val TOOL_NAME = "show_input_method_picker"
+        private const val MILLIS_PER_SECOND = 1_000L
     }
 }

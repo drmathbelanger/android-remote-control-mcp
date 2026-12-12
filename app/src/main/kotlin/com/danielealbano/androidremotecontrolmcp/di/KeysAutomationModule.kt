@@ -1,5 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.di
 
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantResolver
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantResolverImpl
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodController
 import com.danielealbano.androidremotecontrolmcp.services.inputmethods.InputMethodControllerImpl
 import com.danielealbano.androidremotecontrolmcp.services.keys.KeyCodeCatalog
@@ -30,4 +32,7 @@ abstract class KeysAutomationModule {
 
     @Binds
     abstract fun bindTaskerClient(impl: TaskerClientImpl): TaskerClient
+
+    @Binds
+    abstract fun bindAssistantResolver(impl: AssistantResolverImpl): AssistantResolver
 }

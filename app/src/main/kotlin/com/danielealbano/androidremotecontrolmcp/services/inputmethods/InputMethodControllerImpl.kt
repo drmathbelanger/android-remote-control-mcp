@@ -45,21 +45,46 @@ class InputMethodControllerImpl
             return service.softKeyboardController.switchToInputMethod(id)
         }
 
-        override suspend fun showPicker(): Boolean {
-            val outcome = InputMethodPickerSignal.begin()
+        override suspend fun showPicker(): PickerOutcome {
+            if (!accessibilityServiceProvider.isReady()) return PickerOutcome.NO_ACCESSIBILITY
+            val baseline = PickerWindows.systemWindowIds(readWindows())
+            val request = InputMethodPickerSignal.begin()
+            val started = startPickerScreen(request.id)
+            if (!started) InputMethodPickerSignal.report(request.id, null)
+            val seen =
+                started &&
+                    PickerWindows.awaitNewSystemWindow(baseline, PICKER_TIMEOUT_MS, ::readWindows) {
+                        request.result.isCompleted
+                    }
+            return when {
+                seen -> PickerOutcome.SHOWN
+                !started -> PickerOutcome.NOT_STARTED
+                else -> outcomeOf(withTimeoutOrNull(REPORT_WAIT_MS) { request.result.await() })
+            }
+        }
+
+        private fun outcomeOf(report: PickerActivityReport?): PickerOutcome =
+            if (report != null && !report.gotFocus) PickerOutcome.NO_FOCUS else PickerOutcome.IGNORED
+
+        private fun startPickerScreen(requestId: Long): Boolean {
             val intent =
                 Intent(context, InputMethodPickerActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            val started =
-                runCatching { context.startActivity(intent) }
-                    .onFailure { Logger.w(TAG, "The keyboard picker screen did not start", it) }
-                    .isSuccess
-            if (!started) {
-                InputMethodPickerSignal.report(false)
-                return false
-            }
-            return withTimeoutOrNull(PICKER_TIMEOUT_MS) { outcome.await() } ?: false
+                    .putExtra(InputMethodPickerActivity.EXTRA_REQUEST_ID, requestId)
+            return runCatching { context.startActivity(intent) }
+                .onFailure { Logger.w(TAG, "The keyboard picker screen did not start", it) }
+                .isSuccess
         }
+
+        /** The windows on the screen, each with its root node's package (read, then released). */
+        private fun readWindows(): List<WindowSnapshot> =
+            accessibilityServiceProvider.getAccessibilityWindows().map { window ->
+                val root = window.root
+                val packageName = root?.packageName?.toString()
+                @Suppress("DEPRECATION")
+                root?.recycle()
+                WindowSnapshot(window.id, packageName)
+            }
 
         private fun entryOf(
             info: InputMethodInfo,
@@ -78,7 +103,10 @@ class InputMethodControllerImpl
         companion object {
             private const val TAG = "MCP:InputMethods"
 
-            /** How long the picker screen has to start and show Android's keyboard picker. */
+            /** How long the picker screen has to start, get the focus and make Android show the picker. */
             const val PICKER_TIMEOUT_MS = 5_000L
+
+            /** How long to wait for the picker screen's report once no picker appeared. */
+            const val REPORT_WAIT_MS = 1_500L
         }
     }
