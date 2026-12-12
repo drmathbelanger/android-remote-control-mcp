@@ -41,7 +41,7 @@ private fun listBlockedTool(context: TelephonyToolContext) =
 
 private fun blockTool(context: TelephonyToolContext) =
     CallTool(TelephonyToolNames.BLOCK, BLOCK_DESCRIPTION, blockSchema) { arguments ->
-        val number = telephonyNumberOf(ContactArgumentReader(context.calls.strict(arguments)), "number")
+        val number = telephonyPhoneNumberOf(ContactArgumentReader(context.calls.strict(arguments)), "number")
         val outcome = context.deps.blockedNumbers.block(number)
         val result =
             buildJsonObject {
@@ -59,7 +59,7 @@ private fun unblockTool(context: TelephonyToolContext) =
         val unblocked =
             when {
                 "number" in values && "blocked_id" in values -> ContactArgumentReader.invalid("number", ONE_TARGET_RULE)
-                "number" in values -> store.unblockNumber(telephonyNumberOf(reader, "number"))
+                "number" in values -> store.unblockNumber(telephonyPhoneNumberOf(reader, "number"))
                 "blocked_id" in values -> store.unblockId(reader.requireId("blocked_id"))
                 else -> ContactArgumentReader.invalid("number", ONE_TARGET_RULE)
             }
@@ -77,18 +77,21 @@ private fun contactOf(party: CallParty): JsonElement =
     } ?: JsonNull
 
 private const val DENIED_SENTENCE =
-    "Android allows this only to the default phone app, the default SMS app and carrier apps; otherwise refused."
+    "Needs the default phone or SMS app, a carrier app, or the WRITE_SMS app op (adb); otherwise refused with how " +
+        "to allow it."
 
 private const val LIST_BLOCKED_DESCRIPTION =
     "Lists the blocked numbers: blocked_id, number, e164_number and contact (contact_id and display_name, null when " +
         "none), then offset and has_more; 'limit' 1 to 200 (default 50), 'offset' from 0. $DENIED_SENTENCE"
 
 private const val BLOCK_DESCRIPTION =
-    "Blocks calls and messages from 'number'. Returns blocked_id (null when it was already blocked in another " +
+    "Blocks calls and messages from 'number', a phone number (3 to 15 digits, + allowed first, spaces, dashes, " +
+        "dots or parentheses). Returns blocked_id (null when it was already blocked in another " +
         "form) and already_blocked. $DENIED_SENTENCE $CONTACT_CLEAR_TEXT_SENTENCE"
 
 private const val UNBLOCK_DESCRIPTION =
-    "Unblocks 'number' (every stored form of it) or the row 'blocked_id', exactly one of them. Returns unblocked, " +
+    "Unblocks 'number' (a phone number, every stored form of it) or the row 'blocked_id' (any entry, also one " +
+        "that is not a phone number), exactly one of them. Returns unblocked, " +
         "the rows removed (0 when nothing matched). $DENIED_SENTENCE $CONTACT_CLEAR_TEXT_SENTENCE"
 
 private val listBlockedSchema =

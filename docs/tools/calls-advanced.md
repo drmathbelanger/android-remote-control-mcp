@@ -11,7 +11,7 @@ These fourteen tools complete the [calls](calls.md) tools: they write and delete
 | `android_set_call_speakerphone` | Turns the speakerphone of the call on or off | None, or the call companion (see below) |
 | `android_set_call_muted` | Mutes or unmutes the microphone of the call | `MODIFY_AUDIO_SETTINGS` (granted at install), or the call companion |
 | `android_send_dtmf` | Sends DTMF tones on the active call | The call companion |
-| `android_list_blocked_numbers`, `android_block_number`, `android_unblock_number` | The phone's blocked numbers | Default phone app, default SMS app or carrier app |
+| `android_list_blocked_numbers`, `android_block_number`, `android_unblock_number` | The phone's blocked numbers | The `WRITE_SMS` app op (see below), or the default phone app, default SMS app or a carrier app |
 | `android_list_voicemails`, `android_get_voicemail`, `android_delete_voicemail` | The phone's voicemails | Default phone app or carrier app |
 | `android_get_voicemail_number` | Each SIM's voicemail number | `READ_PHONE_STATE` (Calls permission) |
 
@@ -31,7 +31,11 @@ adb shell appops set <package> MANAGE_ONGOING_CALLS allow
 
 `companion_connected` in `android_get_call_audio_state` tells whether Telecom has bound it.
 
-The voicemails cannot be granted: Android gives them only to the default phone app and carrier apps, and this app is neither, so these tools refuse with an error that says so on a normal phone. The blocked numbers are given to the default phone app, the default SMS app and carrier apps, and Android may also accept an app allowed to write SMS (`adb shell appops set <package> WRITE_SMS allow`), which the error mentions; without either, these tools refuse.
+The voicemails cannot be granted: Android gives them only to the default phone app and carrier apps, and this app is neither, so these tools refuse with an error that says so on a normal phone. The blocked numbers are given to the default phone app, the default SMS app and carrier apps, and also to an app allowed to write SMS, which is how this app gets them (measured on Android 17); that app op also lets the app write the SMS database:
+
+```sh
+adb shell appops set <package> WRITE_SMS allow
+```
 
 ## Safe actions
 
@@ -89,8 +93,10 @@ Plays `digits` on the active call, each tone for 250 ms: `0` to `9`, `*` and `#`
 | Tool | Parameters | Result |
 |---|---|---|
 | `android_list_blocked_numbers` | `limit` (1 to 200, default 50), `offset` | `blocked_numbers`, each with `blocked_id`, `number`, `e164_number` and `contact`, then `offset` and `has_more`, with the untrusted-content warning |
-| `android_block_number` | `number` | `blocked_id`, `null` when the number was already blocked in another form, and `already_blocked` |
-| `android_unblock_number` | `number` or `blocked_id`, exactly one | `unblocked`, the rows removed, 0 when nothing matched |
+| `android_block_number` | `number`, a phone number: 3 to 15 digits, `+` allowed first, with spaces, dashes, dots or parentheses | `blocked_id`, `null` when the number was already blocked in another form, and `already_blocked` |
+| `android_unblock_number` | `number`, a phone number with the same rule, or `blocked_id`, which removes any entry, also one that is not a phone number; exactly one of them | `unblocked`, the rows removed, 0 when nothing matched |
+
+Another `number` is refused with `number: expected a phone number of 3 to 15 digits, + allowed first, with spaces, dashes, dots or parentheses`.
 
 ## Voicemails
 
