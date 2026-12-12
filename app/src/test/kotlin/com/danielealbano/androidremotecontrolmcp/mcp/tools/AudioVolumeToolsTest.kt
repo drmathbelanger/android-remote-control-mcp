@@ -68,7 +68,8 @@ class AudioVolumeToolsTest {
                 val stream = json["streams"]!!.jsonArray[0].jsonObject
                 assertEquals("music", stream["stream"]?.jsonPrimitive?.content)
                 assertEquals(33, stream["percent"]?.jsonPrimitive?.int)
-                assertEquals("Headset", json["outputs"]!!.jsonArray[0].jsonObject["name"]?.jsonPrimitive?.content)
+                val output = json["outputs"]!!.jsonArray[0].jsonObject
+                assertEquals("Headset", output["name"]?.jsonPrimitive?.content)
             }
 
         @Test

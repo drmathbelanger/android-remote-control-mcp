@@ -184,7 +184,8 @@ class AudioSpeechToolsTest {
                 val json = text.audioJson()
                 assertEquals("com.example.tts", json["engine"]?.jsonPrimitive?.content)
                 assertEquals(3, json["total"]?.jsonPrimitive?.int)
-                assertEquals("en-us-1", json["voices"]!!.jsonArray[0].jsonObject["name"]?.jsonPrimitive?.content)
+                val voice = json["voices"]!!.jsonArray[0].jsonObject
+                assertEquals("en-us-1", voice["name"]?.jsonPrimitive?.content)
             }
 
         @Test
@@ -201,7 +202,8 @@ class AudioSpeechToolsTest {
 
                 assertEquals(2, json["total"]?.jsonPrimitive?.int)
                 assertEquals(1, json["voices"]!!.jsonArray.size)
-                assertEquals("fr-ca-1", json["voices"]!!.jsonArray[0].jsonObject["name"]?.jsonPrimitive?.content)
+                val voice = json["voices"]!!.jsonArray[0].jsonObject
+                assertEquals("fr-ca-1", voice["name"]?.jsonPrimitive?.content)
             }
 
         @Test
