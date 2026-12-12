@@ -58,6 +58,14 @@ Every shell setting is in Settings, Shell and applies at once, also while the se
 
 The output of every running and every kept finished process stays in the memory of the app, so the running processes plus the kept ones, times the output kept per process, may not go above 64 MiB, and the app refuses a change that would go over it. The blocklist and the allowlist compare text only, so the same action written another way is not refused, and the environment variables sent with a command are not checked against the allowlist.
 
+## Unlock PIN
+
+| Setting | Default | Description |
+|---|---|---|
+| Device PIN | None | The PIN, 4 to 16 digits, that `android_unlock_with_pin` types on the lock screen, in Settings, Unlock PIN, where Save PIN stores it and Remove PIN removes it |
+
+The PIN is stored encrypted with a key of the Android keystore and never reaches a client, since no tool receives it, returns it or logs it, while the page only shows whether one is stored. Anyone who can use the server can unlock the phone once a PIN is stored, so store one only on a server with authentication on, and remove it when no client needs to unlock the phone; the [display tools](../tools/display.md#the-unlock-pin) describe how it is typed, and the [headless setup](headless-setup.md#the-unlock-pin) how to set it with adb.
+
 ## Language
 
 The app has no language setting, since it shows its screens, notifications and server log in the first language of the phone's language list that it has, or in English when the list has none of them. Besides English it has translations into Italian, French, German, Spanish, Portuguese, Chinese, Korean, Russian, Japanese, Hindi, Tamil, Malay, Bengali, Marathi and Telugu, with separate translations for the Spanish of Spain and of Latin America, the Portuguese of Portugal and of Brazil and Chinese in simplified and traditional characters, while French in Canada and Chinese in Hong Kong use the words of their region where these differ. Everything the app sends to an AI client, from the tools and their descriptions to their results and errors, stays in English whatever the language of the phone, while a server log entry keeps the language the app had when the entry was written, so the entries written before you change the language stay in the old one, and the values inside an entry, such as addresses, names, commands and setting values, appear as they are, like the errors that come from other apps and servers, which are often in English.
