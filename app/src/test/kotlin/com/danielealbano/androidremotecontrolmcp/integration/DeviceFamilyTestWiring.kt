@@ -82,6 +82,7 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
             mockk(relaxed = true),
             mockk(relaxed = true),
+            mockk(relaxed = true),
             elevated,
         )
 

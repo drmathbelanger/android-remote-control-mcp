@@ -1,6 +1,7 @@
 package com.danielealbano.androidremotecontrolmcp.integration
 
 import com.danielealbano.androidremotecontrolmcp.R
+import com.danielealbano.androidremotecontrolmcp.services.assistant.AssistantTarget
 import com.danielealbano.androidremotecontrolmcp.services.intents.SendIntentRequest
 import com.danielealbano.androidremotecontrolmcp.services.keys.KeyCodeInfo
 import io.mockk.coEvery
@@ -63,19 +64,25 @@ class KeysAutomationToolsIntegrationTest {
         }
 
     @Test
-    fun `start_voice_assistant starts the assistant through the intent dispatcher`() =
+    fun `start_voice_assistant starts the assistant app Android would reach`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
-            val dispatcher = deps.families.keysAutomation.intentDispatcher
-            coEvery { dispatcher.sendIntent(any()) } returns Result.success(Unit)
+            val keys = deps.families.keysAutomation
+            every { keys.assistantResolver.resolve(ASSIST) } returns AssistantTarget.Direct(ASSISTANT_APP)
+            coEvery { keys.intentDispatcher.sendIntent(any()) } returns Result.success(Unit)
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
                 val result = client.callTool(name = "android_start_voice_assistant", arguments = emptyMap())
 
                 assertNotEquals(true, result.isError)
-                assertEquals("Voice assistant started (assist)", (result.content[0] as TextContent).text)
+                assertEquals(
+                    "Voice assistant started (assist): $ASSISTANT_APP",
+                    (result.content[0] as TextContent).text,
+                )
                 coVerify(exactly = 1) {
-                    dispatcher.sendIntent(SendIntentRequest(type = "activity", action = "android.intent.action.ASSIST"))
+                    keys.intentDispatcher.sendIntent(
+                        SendIntentRequest(type = "activity", action = ASSIST, packageName = ASSISTANT_APP),
+                    )
                 }
             }
         }
@@ -95,5 +102,7 @@ class KeysAutomationToolsIntegrationTest {
     private companion object {
         const val HOME = 3
         const val VOLUME_UP = 24
+        const val ASSIST = "android.intent.action.ASSIST"
+        const val ASSISTANT_APP = "com.google.android.googlequicksearchbox"
     }
 }
