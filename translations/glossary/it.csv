@@ -49,3 +49,39 @@ Grant,Concedi,button that grants a permission
 Dismiss,Ignora,button that hides a card or an alert
 Retry,Riprova,button that tries an action again
 Revoke,Revoca,button that removes an AI client's access
+App Administration,Amministrazione app,"a category of MCP tools: installing, removing and managing other apps"
+SMS & MMS,SMS e MMS,a category of MCP tools: text and picture messages
+Display & Power,Schermo e alimentazione,"a category of MCP tools: turning the screen on and off, the lock screen, brightness, rotation and screen recording"
+Keys & Input Methods,Tasti e metodi di input,a category of MCP tools: pressing any key of the phone and switching keyboards
+Automation,Automazione,a category of MCP tools: Tasker tasks and the voice assistant
+Device Settings,Impostazioni dispositivo,"a category of MCP tools: reading and changing the phone's own settings, flashlight, wallpaper and ringtones"
+Storage & Media,Archiviazione e media,"a category of MCP tools: files anywhere in shared storage by path, the gallery, printing and casting"
+Reminders & Scheduling,Promemoria e pianificazione,"a category of MCP tools: notifications and reminders the AI agent posts, alarms and timers, tool calls scheduled for later"
+Device Status & Diagnostics,Stato dispositivo e diagnostica,"a category of MCP tools: battery, storage, memory, temperature, sensors, system log, restart and power off"
+Calls (Advanced),Chiamate (avanzate),"a category of MCP tools: call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail"
+Connectivity,Connettività,"a category of MCP tools: Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch"
+Accounts & Health,Account e salute,a category of MCP tools: the phone's accounts and the health data of Health Connect
+Audio & Media,Audio e media,"a category of MCP tools: volume, media players, speech, microphone, vibration"
+Unlock PIN,PIN di sblocco,"the device PIN stored in the app so an AI agent can unlock the lock screen, and the Settings page where it is stored"
+Agent notifications,Notifiche dell'agente,"the notifications and reminders an AI agent posts on the phone, and their categories in Android Settings"
+screen recording,registrazione dello schermo,a video of the phone's screen that an AI agent records to a file
+audio recording,registrazione audio,a recording of the microphone that an AI agent makes to a file
+lock screen,schermata di blocco,Android's lock screen
+Health Connect,Health Connect,"Android's health data service, a product name (stays in English)"
+call log,registro chiamate,"the phone's list of calls made, received and missed"
+blocked number,numero bloccato,a phone number whose calls and messages the phone refuses
+voicemail,segreteria telefonica,a message a caller left on the mobile carrier's answering service
+Do Not Disturb,Non disturbare,"Android's Do Not Disturb mode, with Android's own name for it"
+alarm,sveglia,an alarm of the phone's clock app
+reminder,promemoria,"a reminder an AI agent sets, shown as a notification at its time"
+scheduled action,azione pianificata,a tool call an AI agent schedules to run later
+ringtone,suoneria,"a sound the phone plays for calls, notifications or alarms"
+flashlight,torcia,the phone's camera light used as a torch
+gallery,galleria,the photos and videos on the phone
+media output,output multimediale,"a device that plays the phone's sound or video, such as a speaker or a TV"
+app shortcut,scorciatoia dell'app,"an action an app offers from its icon, such as New message"
+default app,app predefinita,"the app Android opens for a role, such as the browser or the phone app"
+App Ops,App Ops,"Android's per-app operation settings, finer than permissions (a technical term)"
+system service,servizio di sistema,"an Android system service, whose state the app can print for the AI agent"
+path,percorso,"the location of a file or folder in the phone's storage, such as /sdcard/Download/a.txt"
+Tasker task,attività Tasker,"a task of Tasker, an automation app (Tasker stays in English)"

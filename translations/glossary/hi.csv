@@ -49,3 +49,39 @@ Grant,अनुमति दें,button that grants a permission
 Dismiss,खारिज करें,button that hides a card or an alert
 Retry,फिर से कोशिश करें,button that tries an action again
 Revoke,ऐक्सेस हटाएं,button that removes an AI client's access
+App Administration,ऐप एडमिनिस्ट्रेशन,"a category of MCP tools: installing, removing and managing other apps"
+SMS & MMS,SMS और MMS,a category of MCP tools: text and picture messages
+Display & Power,डिस्प्ले और पावर,"a category of MCP tools: turning the screen on and off, the lock screen, brightness, rotation and screen recording"
+Keys & Input Methods,कुंजियां और इनपुट तरीके,a category of MCP tools: pressing any key of the phone and switching keyboards
+Automation,ऑटोमेशन,a category of MCP tools: Tasker tasks and the voice assistant
+Device Settings,डिवाइस सेटिंग,"a category of MCP tools: reading and changing the phone's own settings, flashlight, wallpaper and ringtones"
+Storage & Media,स्टोरेज और मीडिया,"a category of MCP tools: files anywhere in shared storage by path, the gallery, printing and casting"
+Reminders & Scheduling,रिमाइंडर और शेड्यूलिंग,"a category of MCP tools: notifications and reminders the AI agent posts, alarms and timers, tool calls scheduled for later"
+Device Status & Diagnostics,डिवाइस की स्थिति और डायग्नोस्टिक्स,"a category of MCP tools: battery, storage, memory, temperature, sensors, system log, restart and power off"
+Calls (Advanced),कॉल (उन्नत),"a category of MCP tools: call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail"
+Connectivity,कनेक्टिविटी,"a category of MCP tools: Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch"
+Accounts & Health,खाते और स्वास्थ्य,a category of MCP tools: the phone's accounts and the health data of Health Connect
+Audio & Media,ऑडियो और मीडिया,"a category of MCP tools: volume, media players, speech, microphone, vibration"
+Unlock PIN,अनलॉक PIN,"the device PIN stored in the app so an AI agent can unlock the lock screen, and the Settings page where it is stored"
+Agent notifications,एजेंट नोटिफ़िकेशन,"the notifications and reminders an AI agent posts on the phone, and their categories in Android Settings"
+screen recording,स्क्रीन रिकॉर्डिंग,a video of the phone's screen that an AI agent records to a file
+audio recording,ऑडियो रिकॉर्डिंग,a recording of the microphone that an AI agent makes to a file
+lock screen,लॉक स्क्रीन,Android's lock screen
+Health Connect,Health Connect,"Android's health data service, a product name (stays in English)"
+call log,कॉल लॉग,"the phone's list of calls made, received and missed"
+blocked number,ब्लॉक किया गया नंबर,a phone number whose calls and messages the phone refuses
+voicemail,वॉइसमेल,a message a caller left on the mobile carrier's answering service
+Do Not Disturb,परेशान न करें,"Android's Do Not Disturb mode, with Android's own name for it"
+alarm,अलार्म,an alarm of the phone's clock app
+reminder,रिमाइंडर,"a reminder an AI agent sets, shown as a notification at its time"
+scheduled action,शेड्यूल की गई कार्रवाई,a tool call an AI agent schedules to run later
+ringtone,रिंगटोन,"a sound the phone plays for calls, notifications or alarms"
+flashlight,फ़्लैशलाइट,the phone's camera light used as a torch
+gallery,गैलरी,the photos and videos on the phone
+media output,मीडिया आउटपुट,"a device that plays the phone's sound or video, such as a speaker or a TV"
+app shortcut,ऐप शॉर्टकट,"an action an app offers from its icon, such as New message"
+default app,डिफ़ॉल्ट ऐप,"the app Android opens for a role, such as the browser or the phone app"
+App Ops,ऐप ऑप्स,"Android's per-app operation settings, finer than permissions (a technical term)"
+system service,सिस्टम सेवा,"an Android system service, whose state the app can print for the AI agent"
+path,पाथ,"the location of a file or folder in the phone's storage, such as /sdcard/Download/a.txt"
+Tasker task,Tasker टास्क,"a task of Tasker, an automation app (Tasker stays in English)"

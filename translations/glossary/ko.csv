@@ -49,3 +49,39 @@ Grant,허용,button that grants a permission
 Dismiss,닫기,button that hides a card or an alert
 Retry,다시 시도,button that tries an action again
 Revoke,취소,button that removes an AI client's access
+App Administration,앱 설치 및 관리,"a category of MCP tools: installing, removing and managing other apps"
+SMS & MMS,SMS 및 MMS,a category of MCP tools: text and picture messages
+Display & Power,디스플레이 및 전원,"a category of MCP tools: turning the screen on and off, the lock screen, brightness, rotation and screen recording"
+Keys & Input Methods,키 및 입력 방법,a category of MCP tools: pressing any key of the phone and switching keyboards
+Automation,자동화,a category of MCP tools: Tasker tasks and the voice assistant
+Device Settings,기기 설정,"a category of MCP tools: reading and changing the phone's own settings, flashlight, wallpaper and ringtones"
+Storage & Media,저장공간 및 미디어,"a category of MCP tools: files anywhere in shared storage by path, the gallery, printing and casting"
+Reminders & Scheduling,리마인더 및 예약,"a category of MCP tools: notifications and reminders the AI agent posts, alarms and timers, tool calls scheduled for later"
+Device Status & Diagnostics,기기 상태 및 진단,"a category of MCP tools: battery, storage, memory, temperature, sensors, system log, restart and power off"
+Calls (Advanced),통화(고급),"a category of MCP tools: call log writes, USSD codes, in-call audio and keypad tones, blocked numbers, voicemail"
+Connectivity,연결,"a category of MCP tools: Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC and the location switch"
+Accounts & Health,계정 및 건강,a category of MCP tools: the phone's accounts and the health data of Health Connect
+Audio & Media,오디오 및 미디어,"a category of MCP tools: volume, media players, speech, microphone, vibration"
+Unlock PIN,잠금 해제 PIN,"the device PIN stored in the app so an AI agent can unlock the lock screen, and the Settings page where it is stored"
+Agent notifications,에이전트 알림,"the notifications and reminders an AI agent posts on the phone, and their categories in Android Settings"
+screen recording,화면 녹화,a video of the phone's screen that an AI agent records to a file
+audio recording,오디오 녹음,a recording of the microphone that an AI agent makes to a file
+lock screen,잠금 화면,Android's lock screen
+Health Connect,Health Connect,"Android's health data service, a product name (stays in English)"
+call log,통화 기록,"the phone's list of calls made, received and missed"
+blocked number,차단된 번호,a phone number whose calls and messages the phone refuses
+voicemail,음성사서함,a message a caller left on the mobile carrier's answering service
+Do Not Disturb,방해 금지 모드,"Android's Do Not Disturb mode, with Android's own name for it"
+alarm,알람,an alarm of the phone's clock app
+reminder,리마인더,"a reminder an AI agent sets, shown as a notification at its time"
+scheduled action,예약된 작업,a tool call an AI agent schedules to run later
+ringtone,벨소리,"a sound the phone plays for calls, notifications or alarms"
+flashlight,손전등,the phone's camera light used as a torch
+gallery,갤러리,the photos and videos on the phone
+media output,미디어 출력 기기,"a device that plays the phone's sound or video, such as a speaker or a TV"
+app shortcut,앱 바로가기,"an action an app offers from its icon, such as New message"
+default app,기본 앱,"the app Android opens for a role, such as the browser or the phone app"
+App Ops,App Ops,"Android's per-app operation settings, finer than permissions (a technical term)"
+system service,시스템 서비스,"an Android system service, whose state the app can print for the AI agent"
+path,경로,"the location of a file or folder in the phone's storage, such as /sdcard/Download/a.txt"
+Tasker task,Tasker 작업,"a task of Tasker, an automation app (Tasker stays in English)"

@@ -8,6 +8,13 @@
     <string name="mcp_tool_list_camera_photo_resolutions">列出相機相片解像度</string>
     <string name="mcp_tool_list_camera_video_resolutions">列出相機影片解像度</string>
     <string name="mcp_tool_share_file_via_web">透過網絡分享檔案</string>
+    <string name="mcp_tool_get_network_state">取得網絡狀態</string>
+    <string name="mcp_tool_test_network_speed">測試網絡速度</string>
+    <string name="mcp_tool_scan_wifi_networks">掃描 Wi-Fi 網絡</string>
+    <string name="mcp_tool_list_saved_wifi_networks">列出已儲存的 Wi-Fi 網絡</string>
+    <string name="mcp_tool_forget_wifi_network">移除 Wi-Fi 網絡</string>
+    <string name="mcp_tool_set_hotspot_enabled">開啟或關閉熱點</string>
+    <string name="mcp_tool_set_location_enabled">開啟或關閉位置</string>
     <string name="about_support_star">為項目加星號</string>
     <string name="about_support_sponsor">支持項目</string>
     <string name="about_support_star_description">在 GitHub 上為項目加星號</string>
