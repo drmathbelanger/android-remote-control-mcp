@@ -62,8 +62,10 @@ internal object LogcatParams {
         )
 
     /**
-     * logcat's arguments for [query], the logs of [uid] only when it is given: a dump (`-t <lines>`, or `-d -T <since>`
-     * with the newest lines kept by the caller), in threadtime format.
+     * logcat's arguments for [query], the logs of [uid] only when it is given: a dump (`-d`, from `-T <since>` when it
+     * is given) of every line the filters let through, in threadtime format. Never `-t <count>`: logcat counts those
+     * lines before the priority and tag filters, so the caller keeps the newest [LogcatQuery.lines] of the filtered
+     * output itself.
      */
     fun args(
         query: LogcatQuery,
@@ -76,13 +78,10 @@ internal object LogcatParams {
             }
             add("-v")
             add("threadtime")
+            add("-d")
             if (query.sinceEpochMs != null) {
-                add("-d")
                 add("-T")
                 add(epochSeconds(query.sinceEpochMs))
-            } else {
-                add("-t")
-                add(query.lines.toString())
             }
             if (uid != null) add("--uid=$uid")
             if (query.tag != null) {

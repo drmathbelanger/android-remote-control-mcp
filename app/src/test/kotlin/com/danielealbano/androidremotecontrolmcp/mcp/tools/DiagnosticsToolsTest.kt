@@ -72,7 +72,7 @@ class DiagnosticsToolsTest {
 
                 val json = untrustedJson(handler.execute(null))
 
-                assertEquals(listOf("-v", "threadtime", "-t", "200", "*:I"), dumpArgs.captured)
+                assertEquals(listOf("-v", "threadtime", "-d", "*:I"), dumpArgs.captured)
                 assertEquals("read_logs", json["source"]?.jsonPrimitive?.content)
                 assertEquals("app_only_in_background", json["scope"]?.jsonPrimitive?.content)
                 assertTrue(json["log"]!!.jsonPrimitive.content.contains("hello"))
@@ -101,7 +101,7 @@ class DiagnosticsToolsTest {
                     )
 
                 assertEquals(
-                    "set -o pipefail; logcat '-b' 'system' '-v' 'threadtime' '-t' '50' '--uid=10123' " +
+                    "set -o pipefail; logcat '-b' 'system' '-v' 'threadtime' '-d' '--uid=10123' " +
                         "'ActivityManager:E' '*:S' | tail -c ${MAX_LOG_BYTES + 1}",
                     command.captured,
                 )
@@ -121,6 +121,43 @@ class DiagnosticsToolsTest {
 
                 assertTrue(command.captured.endsWith("| tail -c ${16 * 1024}"))
                 assertEquals(1, json["line_count"]?.jsonPrimitive?.int)
+            }
+
+        @Test
+        fun `as the app, lines counts the lines the priority filter kept`() =
+            runTest {
+                withReadLogs(true)
+                coEvery { logcat.dump(capture(dumpArgs), 5, MAX_LOG_BYTES) } returns LogTail(listOf("W one"), 0)
+
+                handler.execute(buildJsonObject { put("lines", 5) })
+
+                assertEquals(listOf("-v", "threadtime", "-d", "*:I"), dumpArgs.captured)
+                assertFalse("-t" in dumpArgs.captured)
+            }
+
+        @Test
+        fun `through the elevated shell, the priority filter runs first and the newest lines are kept after it`() =
+            runTest {
+                withReadLogs(false)
+                val filtered = (1..10).joinToString("\n", postfix = "\n") { "12-11 10:00:00.000 1 W Tag: warning $it" }
+                coEvery { elevated.run(capture(command), any()) } returns ElevatedCommandResult(0, filtered, false)
+
+                val json =
+                    untrustedJson(
+                        handler.execute(
+                            buildJsonObject {
+                                put("lines", 3)
+                                put("priority", "warn")
+                            },
+                        ),
+                    )
+
+                assertFalse(command.captured.contains("'-t'"))
+                assertTrue(command.captured.contains("'-d' '*:W' | tail -c"))
+                assertEquals(3, json["line_count"]?.jsonPrimitive?.int)
+                assertEquals(7, json["dropped_lines"]?.jsonPrimitive?.int)
+                val kept = json["log"]!!.jsonPrimitive.content.lines()
+                assertEquals(listOf("warning 8", "warning 9", "warning 10"), kept.map { it.substringAfter("Tag: ") })
             }
 
         @Test

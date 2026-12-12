@@ -17,7 +17,7 @@ class LogcatParamsTest {
         val query = LogcatParams.parse(null)
 
         assertEquals(LogcatQuery('I', null, null, null, 200, emptyList(), null), query)
-        assertEquals(listOf("-v", "threadtime", "-t", "200", "*:I"), LogcatParams.args(query, null))
+        assertEquals(listOf("-v", "threadtime", "-d", "*:I"), LogcatParams.args(query, null))
     }
 
     @Test
@@ -25,7 +25,7 @@ class LogcatParamsTest {
         val query = LogcatParams.parse(parse("""{"tag":"Wifi.State-1","priority":"verbose","buffer":"all"}"""))
 
         assertEquals(
-            listOf("-b", "all", "-v", "threadtime", "-t", "200", "Wifi.State-1:V", "*:S"),
+            listOf("-b", "all", "-v", "threadtime", "-d", "Wifi.State-1:V", "*:S"),
             LogcatParams.args(query, null),
         )
     }
