@@ -238,7 +238,7 @@ Tool errors are returned as `CallToolResult(isError = true)` with an error messa
 
 ## MCP Tools Specification
 
-The MCP server exposes 93 tools across 18 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
+The MCP server exposes 263 tools across 31 categories. For the parameters of every tool, usage examples, and implementation notes, see [the tool reference](../tools/overview.md).
 
 > **Tool Naming Convention**: All tool names are prefixed with `android_` by default (e.g., `android_tap`, `android_find_nodes`). When a device slug is configured (e.g., `pixel7`), the prefix becomes `android_pixel7_` (e.g., `android_pixel7_tap`). See [the tool reference](../tools/overview.md) for details.
 
@@ -491,6 +491,319 @@ The MCP server exposes 93 tools across 18 categories. For the parameters of ever
 
 **Errors**: `McpToolException.InvalidParams` for invalid parameters (named by path, never with a value), read-only calendars, a refused `confirm` or key, an `occurrence_id` that is not an occurrence and too large changes; `McpToolException.PermissionDenied` without the permissions; `McpToolException.ActionFailed` for unknown ids, a series not synced yet, no attendee row for the owner and provider failures, including an unknown outcome, which tells the agent to check and retry with a new key.
 
+### 19. Storage and Media Tools (19 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_get_all_files_access_status` | Say whether All files access is granted, with the adb command and Settings place that grant it, and the mounted volumes | — | — |
+| `android_list_path` | List a folder of shared storage by absolute path, folders first, paged | `path` (string) | `offset` (int, default 0), `limit` (int, 1-200, default 200) |
+| `android_stat_path` | Describe a path: real path, kind, size, dates, MIME type, access flags, volume root | `path` (string) | — |
+| `android_read_path` | Read a file as numbered lines or as Base64 byte chunks | `path` (string) | `encoding` (`text`, `base64`, default `text`), `offset` (int, from 1, default 1), `limit` (int, 1-200, default 200), `byte_offset` (int, default 0), `byte_count` (int, 1-262144, default 262144) |
+| `android_write_path` | Write a file, creating it and its folders and replacing its content | `path` (string), `content` (string) | `encoding` (`text`, `base64`, default `text`) |
+| `android_append_path` | Add content to the end of an existing file | `path` (string), `content` (string) | `encoding` (`text`, `base64`, default `text`) |
+| `android_copy_path` | Copy a file or a folder with everything in it (at most 10,000 entries) | `source` (string), `destination` (string) | `overwrite` (boolean, default false) |
+| `android_move_path` | Move or rename a file or a folder | `source` (string), `destination` (string) | `overwrite` (boolean, default false) |
+| `android_delete_path` | Delete a file or an empty folder, or a whole folder with `recursive`, for good | `path` (string) | `recursive` (boolean, default false) |
+| `android_make_directory` | Create a folder and its missing parents | `path` (string) | — |
+| `android_search_paths` | Find files and folders below a folder whose names match a glob (`*`, `?`) | `path` (string) | `name` (glob, default `*`), `type` (`file`, `directory`, `any`, default `any`), `max_depth` (int, 1-32, default 8), `offset` (int, default 0), `limit` (int, 1-200, default 100) |
+| `android_search_media` | Search the gallery newest first by period, name, album, type, size and place | — | `media_type` (`image`, `video`, `audio`, `any`, default `any`), `name`, `album` (string), `taken_after`, `taken_before` (ISO-8601 with offset), `min_size`, `max_size` (int, bytes), `near_latitude`, `near_longitude`, `radius_meters` (number, all three together), `offset` (int, default 0), `limit` (int, 1-200, default 50) |
+| `android_get_media_details` | One gallery item with its EXIF or metadata and where it was taken | `id` (int) | — |
+| `android_list_media_albums` | List the gallery albums with their item counts | — | `media_type` (`image`, `video`, `audio`, `any`, default `any`) |
+| `android_delete_media` | Delete photos and videos by id, for good, without Android's confirmation | `ids` (int[], 1-100) | — |
+| `android_print_file` | Open the Android print screen for a PDF or an image | one of `path` (string) or `media_id` (int) | — |
+| `android_list_media_routes` | List the media outputs offered to this app (speaker, Bluetooth, wired, cast providers) | — | `scan_ms` (int, 0-10000, default 3000) |
+| `android_select_media_route` | Ask Android to move this app's media session to a route | `route_id` (string) | `scan_ms` (int, 0-10000, default 3000), `timeout_ms` (int, 1000-15000, default 5000) |
+| `android_open_cast_settings` | Open the Cast screen, or the media output switcher, on the device | — | `screen` (`cast`, `output_switcher`, default `cast`) |
+
+**Permission**: the path tools, `android_delete_media` and `android_print_file` with `path` need All files access (`MANAGE_EXTERNAL_STORAGE`, a special access); the gallery tools read the kinds allowed by `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` and `READ_MEDIA_AUDIO` (or All files access), and `android_search_media` with `near_*` needs `ACCESS_MEDIA_LOCATION`. The route and Cast tools need none.
+
+**Model**: every path must be absolute, without `..`, with symbolic links resolved inside a mounted volume; `Android/data` and `Android/obb` are always refused, and a volume root cannot be moved or deleted. Content moved through the connection is held to the file size limit (50 MB by default). `android_print_file` and `android_open_cast_settings` only open an Android screen; nothing prints or casts until the user acts on the phone.
+
+**Errors**: `McpToolException.InvalidParams` for a missing or out-of-range parameter, a relative path or one with `..`, an unknown `encoding`, `type`, `media_type` or `screen`, invalid Base64, a date that is not ISO-8601 with an offset, incomplete `near_*` filters, a copy or move into its own source, or a file that is neither a PDF nor an image; `McpToolException.PermissionDenied` without All files access, for a path outside shared storage or in `Android/data` or `Android/obb`, a read-only volume, a media kind the app may not read, or a missing `ACCESS_MEDIA_LOCATION`; `McpToolException.ActionFailed` for a path that does not exist or is of the wrong kind, an existing destination without `overwrite`, a non-empty folder without `recursive`, a tree over 10,000 entries, content over the size limit, an invisible media id, a device that cannot print, a Cast screen that cannot open, or an unknown route.
+
+### 20. App Administration Tools (18 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_install_app` | Install or update an app from an APK, from a URL or an authorized storage location | one source: `url` (string), or `location_id` (string) with `path` (string) | `method` (`elevated`, `system_dialog`, default `elevated`), `timeout_seconds` (int, 10-600, default 120) |
+| `android_uninstall_app` | Uninstall an app for all users, optionally keeping its data | `package_id` (string) | `keep_data` (boolean, default false), `method` (`elevated`, `system_dialog`, default `elevated`), `timeout_seconds` (int, 10-600, default 120) |
+| `android_get_app_details` | Version, times, installer, state flags, uid, SDK levels, permissions and sizes of an installed app | `package_id` (string) | — |
+| `android_clear_app_data` | Delete all data of an app, as "Clear storage" does | `package_id` (string) | — |
+| `android_clear_app_cache` | Delete only the cache of an app | `package_id` (string) | — |
+| `android_set_app_enabled` | Enable or disable an app for the current user | `package_id` (string), `enabled` (boolean) | — |
+| `android_set_app_hidden` | Hide or unhide an app for the current user | `package_id` (string), `hidden` (boolean) | — |
+| `android_set_app_suspended` | Suspend or unsuspend an app for the current user | `package_id` (string), `suspended` (boolean) | — |
+| `android_force_stop_app` | Force-stop an app, foreground or background | `package_id` (string) | — |
+| `android_grant_app_permission` | Grant a runtime or development permission to an app | `package_id` (string), `permission` (string) | — |
+| `android_revoke_app_permission` | Revoke a runtime or development permission from an app | `package_id` (string), `permission` (string) | — |
+| `android_get_app_ops` | List the app ops of an app, or one op | `package_id` (string) | `op` (string: name, public name or number) |
+| `android_set_app_op` | Set the mode of one app op of an app | `package_id` (string), `op` (string), `mode` (`allow`, `ignore`, `deny`, `default`, `foreground`) | — |
+| `android_get_app_usage_stats` | Time spent in each app over a period, most used first | — | `since`, `until` (ISO-8601 with offset, default 24 hours before `until` and now), `package_id` (string), `limit` (int, 1-500, default 50) |
+| `android_get_default_apps` | The browser, dialer, SMS and home apps, or the holders of one role | — | `role` (string: short name or full role name) |
+| `android_set_default_app` | Make an app the holder of a role | `role` (string), `package_id` (string) | — |
+| `android_list_app_shortcuts` | List the shortcuts of an app (dynamic, pinned, declared, cached) | `package_id` (string) | — |
+| `android_launch_app_shortcut` | Start a shortcut of an app by its `shortcut_id` | `package_id` (string), `shortcut_id` (string, 1-1000 characters) | — |
+
+**Permission**: no Android runtime permission. Most tools run one elevated command (Shizuku or root), under the rules of `android_shell_exec` with `elevated: true`: elevated commands must be allowed in the app's Shell settings, the blocklist applies, and the user approves on the phone unless the command is auto-allowed or allowlisted. Not elevated: `android_get_app_details`, `android_get_app_usage_stats`, `android_get_default_apps` without a role or with one of the four public roles, `android_list_app_shortcuts` when this app is the home app, and `android_install_app` and `android_uninstall_app` with `method` `system_dialog`. Usage access (`GET_USAGE_STATS`) is needed by `android_get_app_usage_stats` and for the sizes of `android_get_app_details`; "Install unknown apps" (`REQUEST_INSTALL_PACKAGES`) for an install with `system_dialog`.
+
+**Model**: `android_install_app` writes the APK to the shell scratch folder, copies it with the elevated shell to `/data/local/tmp`, runs `pm install -r` and deletes the copy; `system_dialog` shows Android's confirmation, which someone must accept on the phone. Split APKs (`.apks`, `.xapk`) are not supported. Updating this app restarts the MCP server, so that call does not return. Uninstalling, clearing the data of, force-stopping, disabling, hiding, suspending this app, or revoking one of its permissions, is refused because it would cut remote access. `android_clear_app_cache` stops waiting after 12 seconds when the elevated shell is the adb shell, which Android does not let clear another app's cache; `android_set_app_hidden` needs Shizuku as root or su. `android_launch_app_shortcut` works only when this app is the default home app.
+
+**Errors**: `McpToolException.InvalidParams` for a missing or invalid parameter (package id, `method`, `mode`, timeout or limit out of range, a date that is not ISO-8601 with an offset, an unknown role, neither or both install sources); `McpToolException.PermissionDenied` when an elevated command cannot run (the reason is given), usage access or "Install unknown apps" is not granted, or the action targets this app; `McpToolException.ActionFailed` for an unparsable APK, a download over the size limit, a failed `pm` or `cmd` command (with the start of its output), a system app uninstall, or a shortcut that cannot start; `McpToolException.Timeout` when nobody accepts the confirmation in time or Android does not answer the cache request.
+
+### 21. Connectivity Tools (17 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_get_network_state` | Default network (transports, validated, metered, VPN, IPs, DNS, bandwidth estimate), Wi-Fi connection, cellular side and the state of each switch | — | — |
+| `android_test_network_speed` | Download a URL and drop the body; return the rate (Mbit/s), time to first byte and how it stopped (`complete`, `size_limit`, `time_limit`) | `url` (string, http/https) | `max_megabytes` (int, 1-100, default 10), `max_seconds` (int, 1-30, default 10) |
+| `android_set_wifi_enabled` | Turn Wi-Fi on or off, then read the switch back | `enabled` (boolean) | — |
+| `android_scan_wifi_networks` | Networks around, strongest first (name, BSSID, signal, frequency, security, standard, age) | — | `fresh` (boolean, default true), `limit` (int, 1-200, default 50) |
+| `android_list_saved_wifi_networks` | Saved networks with `network_id`, name and security, never a password | — | — |
+| `android_connect_wifi` | Save a network and connect to it, waiting until the phone is on it | `ssid` (string, 1-32 bytes) | `security` (`open`, `owe`, `wpa2`, `wpa3`; default `wpa2` with a password, else `open`), `password` (string, 8-63 printable ASCII), `bssid` (string), `hidden` (boolean, default false), `metered` (boolean, default false), `wait_seconds` (int, 0-30, default 15) |
+| `android_disconnect_wifi` | Succeeds when Wi-Fi is not connected; otherwise fails, naming the ways that exist (forget the network, turn Wi-Fi off) | — | — |
+| `android_forget_wifi_network` | Forget a saved network, by id or by name (every network with that name) | exactly one of `network_id` (int, >= 0) and `ssid` (string) | — |
+| `android_set_bluetooth_enabled` | Turn Bluetooth on or off, then read the switch back | `enabled` (boolean) | — |
+| `android_list_bluetooth_devices` | Paired devices with name, address, type, class and connected profiles | — | — |
+| `android_connect_bluetooth_device` | Succeeds when the paired device is already connected; otherwise fails, naming the ways to do it | `address` (string) | — |
+| `android_disconnect_bluetooth_device` | Succeeds when the paired device is already disconnected; otherwise fails, naming the ways to do it | `address` (string) | — |
+| `android_set_mobile_data_enabled` | Turn mobile data on or off, then read the switch back | `enabled` (boolean) | — |
+| `android_set_airplane_mode` | Turn airplane mode on or off, then read the switch back | `enabled` (boolean) | — |
+| `android_set_hotspot_enabled` | Start a hotspot with a name and password, or stop any hotspot (also one started in Settings) | `enabled` (boolean) | `ssid` (string, 1-32 bytes, required to start), `security` (`wpa2`, `wpa3`, `wpa3_transition`, `open`; default `wpa2`), `password` (string, 8-63 printable ASCII, refused with `open`), `band` (`2`, `5`, `6`, `any`) |
+| `android_set_nfc_enabled` | Turn NFC on or off, then read the switch back | `enabled` (boolean) | — |
+| `android_set_location_enabled` | Turn location on or off, then read the switch back | `enabled` (boolean) | — |
+
+**Permission**: reading needs runtime permissions only for some fields (`ACCESS_FINE_LOCATION` for Wi-Fi names, scans and the connection check; `NEARBY_WIFI_DEVICES` for scans; `BLUETOOTH_CONNECT` for paired devices; `READ_PHONE_STATE` for the cellular network type); all 17 tools are registered regardless. Switching needs no permission of the app but the elevated shell (Shizuku or root), under the same rules as an elevated `android_shell_exec`: elevation enabled in the Shell settings, command not blocklisted, run at once when allowlisted or after approval on the phone.
+
+**Model**: each switch tool does nothing when the switch is already in the asked state; otherwise it runs its command (a second one when the first does not exist on the phone), checks the exit code and the output, then reads the switch back for up to 8 s and fails if it did not change. Android keeps some commands for root: `android_connect_wifi` is root only on Android 13-14 and `android_set_hotspot_enabled` is root only on Android 15 and later; a tool that meets that refusal fails with `PermissionDenied` naming root. The Wi-Fi password never enters a command line (written to a file of the folder shared with the elevated shell, deleted when the command ends), so such a command never matches a wildcard allowlist pattern and asks for approval unless elevation is auto-allowed. Android gives apps no way to disconnect Wi-Fi while keeping the network, nor to connect or disconnect a Bluetooth profile, so those three tools only report or fail with the alternatives. The hotspot starts without sharing mobile internet, and `hotspot_enabled` in the network state is always `null`. The speed test never follows a redirect and obeys the download settings of the Storage screen. See [the connectivity tool reference](../tools/connectivity.md).
+
+**Errors**: `McpToolException.InvalidParams` for invalid parameters (including a password given with `open`, a missing password for `wpa2`/`wpa3`, and `network_id` with `ssid`); `McpToolException.PermissionDenied` for a missing runtime permission (naming the `adb shell pm grant` command) or a command Android keeps for root; `McpToolException.ActionFailed` for a device without the radio, a switch that did not change, a failed or unconfirmed connection, a hotspot already on, a non-OK speed-test response and the unsupported Wi-Fi and Bluetooth connection actions.
+
+### 22. Calls (Advanced) Tools (14 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_add_call_log_entry` | Write a call log entry; returns its `call_id` | `number` (string, at most 64 characters), `type` (`incoming`, `outgoing`, `missed`, `rejected`, `blocked`, `answered_elsewhere`), `idempotency_key` (string) | `date` (ISO-8601 with offset, default now), `duration_seconds` (int, 0-86400, default 0), `account_id` (int), `read` (boolean, default true) |
+| `android_delete_call_log_entries` | Delete entries by id or by a filter (at most 1000 per call; `has_more` when more match); voicemail entries are never deleted | `confirm` (boolean `true`), and either `call_ids` (int[], 1-1000) or at least one filter param | `number` (string), `types` (string[], as in `type`), `from`, `to` (ISO-8601 with offset) |
+| `android_send_ussd` | Send a USSD code and return the network's answer (waits up to 30 s); supplementary-service codes are refused | `code` (string, `*`/`#` to `#`, digits, `*`, `#`, 2-64 characters), `idempotency_key` (string), `confirm` (boolean `true`) | `account_id` (int) |
+| `android_get_call_audio_state` | Call audio: `mode`, `in_call`, `speakerphone`, `communication_device`, `available_devices`, `microphone_muted`, `companion_connected` | — | — |
+| `android_set_call_speakerphone` | Turn the speakerphone of the call in progress on or off, then read the state back | `on` (boolean), `confirm` (boolean `true`) | — |
+| `android_set_call_muted` | Mute or unmute the microphone of the call in progress, then read the state back | `muted` (boolean), `confirm` (boolean `true`) | — |
+| `android_send_dtmf` | Play DTMF tones on the active call (250 ms each, `,` is a 2 s pause) | `digits` (string, `0-9`, `*`, `#`, `,`, 1-32 characters), `idempotency_key` (string), `confirm` (boolean `true`) | — |
+| `android_list_blocked_numbers` | The phone's blocked numbers with `blocked_id`, `number`, `e164_number` and contact, paged | — | `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_block_number` | Block a number; `blocked_id` is `null` when it was already blocked in another form | `number` (string) | — |
+| `android_unblock_number` | Remove a block; returns the rows removed (0 when nothing matched) | exactly one of `number` (string) and `blocked_id` (int, >= 1) | — |
+| `android_list_voicemails` | The phone's voicemails, newest first, with number, contact, date, duration, transcription and audio info, paged | — | `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_get_voicemail` | A voicemail; with `location_id` and `path` its audio is also saved to a storage location (`audio_bytes`, `null` when not saved) | `voicemail_id` (int, >= 1) | `location_id` (string), `path` (string); both together or neither |
+| `android_delete_voicemail` | Delete a voicemail | `voicemail_id` (int, >= 1), `confirm` (boolean `true`) | — |
+| `android_get_voicemail_number` | Each SIM's voicemail number (`account_id`, `sim_slot`, `number`, `alpha_tag`) | — | — |
+
+**Permission**: each tool checks the Android access it needs when it runs, and a missing one is refused with an error that names it and says how to grant it; all 14 tools are registered regardless. `WRITE_CALL_LOG` (runtime) for `android_add_call_log_entry` and `android_delete_call_log_entries` (a filter also needs the Calls permissions); `CALL_PHONE` for `android_send_ussd`; `READ_PHONE_STATE` for `android_get_voicemail_number`; `MODIFY_AUDIO_SETTINGS` (granted at install) for `android_set_call_muted`; none for `android_get_call_audio_state` and `android_set_call_speakerphone`. `android_send_dtmf`, and the route and mute of a SIM call, use the call companion, enabled with `adb shell appops set <package> MANAGE_ONGOING_CALLS allow` (from the next call on). The blocked numbers need the default phone app, the default SMS app or a carrier app, and the voicemails the default phone app or a carrier app, which this app is not on a normal phone: these tools then refuse.
+
+**Model**: the call companion is an `InCallService` that shows nothing and never acts by itself; Telecom binds it while calls exist and `companion_connected` tells whether it is bound. The speakerphone and mute tools need a call in progress, go through the companion when bound and otherwise through the audio manager, and fail when the read-back shows Android did not apply the change (during a SIM call Android usually lets only the phone app change the route). `android_send_ussd` waits up to 30 s; its answer is carrier text returned with the untrusted-content warning, and its failures are recorded under the `idempotency_key`, so a retry never sends the code again. Writes take `confirm` and, for `android_add_call_log_entry`, `android_send_ussd` and `android_send_dtmf`, an `idempotency_key` (same rules as the contacts writes). With Privacy Mode on, numbers follow the Phone number rule and transcriptions and USSD answers the rules for texts read from the device; with it off nothing is processed. See [the advanced calls tool reference](../tools/calls-advanced.md).
+
+**Errors**: `McpToolException.InvalidParams` for invalid parameters (named by path), a refused `confirm` or key, a delete with neither ids nor filter or with both, a refused USSD code and invalid DTMF digits; `McpToolException.PermissionDenied` for a missing Android access, the call companion not allowed and the blocked numbers and voicemails not given to this app; `McpToolException.ActionFailed` for an unknown `account_id`, no call in progress, a USSD request that failed or got no answer within 30 s, an audio change Android did not apply and an unknown voicemail id.
+
+### 23. SMS & MMS Tools (12 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_list_sms_threads` | List the conversations (`thread_id`, last date, counts, snippet, participants with their contact), newest first, paged | — | `limit` (int, 1-100, default 20), `offset` (int, default 0) |
+| `android_search_sms` | Find SMS by conversation number, text, box, dates, unread state or `thread_id`, newest first, paged | — | `number` (string), `text` (string), `box` (`inbox`, `sent`, `draft`, `outbox`, `failed`, `queued`), `from`, `to` (ISO-8601 with offset), `unread_only` (boolean, default false), `thread_id` (int), `limit` (int, 1-200, default 50), `offset` (int, default 0) |
+| `android_get_sms` | One SMS with the fields of the search | `sms_id` (int, >= 1) | — |
+| `android_send_sms` | Send one SMS to 1-10 numbers; per number `sent`, `failed`, `refused` or `timeout` ("sent" is handed to the network, not delivered) | `to` (string[], 1-10), `text` (string, 1-5000 characters), `idempotency_key` (string), `confirm` (boolean `true`) | `account_id` (int, a `subscription_id`), `timeout_seconds` (int, 1-120, default 60) |
+| `android_wait_for_sms` | Wait for the next incoming SMS that matches the filters; `{"received":false}` on timeout | — | `from` (string, number or sender name), `pattern` (string, regular expression, 1-500 characters), `timeout_seconds` (int, 1-300, default 60) |
+| `android_search_mms` | Find the downloaded MMS with the filters of the SMS search except `text` (no `queued` box) | — | `number` (string), `box` (`inbox`, `sent`, `draft`, `outbox`, `failed`), `from`, `to` (ISO-8601 with offset), `unread_only` (boolean), `thread_id` (int), `limit` (int, 1-50, default 20), `offset` (int, default 0) |
+| `android_get_mms` | One MMS with sender, recipients, subject, text and parts; can save the non-text parts to a storage location | `mms_id` (int, >= 1) | `location_id` (string), `directory` (string, default the location's root) |
+| `android_send_mms` | Send one group MMS (text and/or attachments) over mobile data | `to` (string[], 1-10), `idempotency_key` (string), `confirm` (boolean `true`), and a `text` or at least one attachment | `subject` (string, at most 200 characters), `text` (string, at most 5000 characters), `attachments` (object[], at most 10, each `location_id` and `path`, image, video, audio or vCard up to 5 MiB), `account_id` (int), `timeout_seconds` (int, 1-300, default 120) |
+| `android_mark_sms_read` | Mark an SMS as read; refused unless this app is the default SMS app | `sms_id` (int, >= 1) | — |
+| `android_delete_sms` | Delete an SMS; refused unless this app is the default SMS app | `sms_id` (int, >= 1), `confirm` (boolean `true`) | — |
+| `android_delete_mms` | Delete an MMS; refused unless this app is the default SMS app | `mms_id` (int, >= 1), `confirm` (boolean `true`) | — |
+| `android_get_sms_app_status` | The default SMS app, which permissions are granted, what the tools can do now and the active SIMs (`subscription_id`, `account_id`, `sim_slot`, names, `default_for_sms`) | — | — |
+
+**Permission**: each tool checks its own permission when it is called and is refused with the missing permission and the `adb shell pm grant` command; all 12 tools are registered regardless. `READ_SMS` (runtime) for the reads, `SEND_SMS` for the sends, `RECEIVE_SMS` for `android_wait_for_sms`; `READ_PHONE_STATE` to check the SIM of a send and list the SIMs, `READ_CONTACTS` to attach the contact to each number (both optional).
+
+**Model**: the app never becomes the default SMS app, so the default app keeps storing and showing every message, Android stores the sent SMS itself, and the tools that change stored messages (`android_mark_sms_read`, `android_delete_sms`, `android_delete_mms`) are refused with the name of that app. A `number` filter matches the conversations whose participants have that number in any format (last digits compared, up to ten); the filters become fixed conditions on ids, box codes and dates, and only the SMS `text` is bound as an argument, so no input text is ever written into the query. Only downloaded MMS are listed. The app writes an MMS itself (multipart with a generated SMIL layout, text in UTF-8); an MMS over the carrier's size limit is refused before sending and needs mobile data. Sends take `confirm` and an `idempotency_key` (a retry with the same key returns the recorded result and never sends again); each number needs 3-15 digits, a duplicate is refused, and with several SIMs and no default for SMS `account_id` is required. `android_wait_for_sms` listens only for the call and only to the system's `SMS_RECEIVED` broadcast. With Privacy Mode on, numbers are Phone numbers, contact names follow their source, and `body`, `snippet`, `text`, `subject` and part names are free text, while SIM fields, ids, boxes, dates and statuses are unchanged; with it off nothing is processed. See [the SMS tool reference](../tools/sms.md).
+
+**Errors**: `McpToolException.InvalidParams` for invalid parameters (named by path, e.g. `to[1]: duplicate number`, never with a value), a refused `confirm` or key, an invalid `pattern` and an MMS over the carrier limit; `McpToolException.PermissionDenied` without the permission and for the changes refused to a non-default SMS app; `McpToolException.ActionFailed` for an unknown message id, an `account_id` that is not an active SIM, no active SIM, several SIMs without a default, an unreadable SMS provider and Android refusing the action. Messages never contain a phone number, a text or the cause reported by Android.
+
+### 24. Display and Power Tools (17 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_wake_screen` | Turn the screen on (does not unlock) | — | — |
+| `android_sleep_screen` | Turn the screen off; without an elevated shell, lock the screen instead | — | `lock_if_no_elevation` (boolean, default true) |
+| `android_get_screen_power_state` | Screen on, lock screen showing, device locked and secured, unlock PIN configured, remaining keep-on hold | — | — |
+| `android_lock_screen` | Lock the screen (accessibility lock action) | — | — |
+| `android_dismiss_keyguard` | Dismiss a lock screen that is not secured or that Smart Lock keeps unlocked | — | `wait_ms` (int, 500-15000, default 3000) |
+| `android_unlock_with_pin` | Type the PIN configured in the app on the lock screen and check the device unlocked; the PIN is never sent or returned | — | — |
+| `android_get_display_settings` | Screen timeout, auto-rotate and rotation, brightness, dark mode, stay-on settings, and whether the write accesses are held | — | — |
+| `android_set_screen_timeout` | Set the delay before the screen turns off | `timeout_seconds` (int, 5-86400) | — |
+| `android_set_auto_rotate` | Turn auto-rotate on or off | `enabled` (boolean) | — |
+| `android_set_rotation` | Force the rotation and turn auto-rotate off | `rotation` (int: 0, 90, 180 or 270) | — |
+| `android_set_brightness` | Set the brightness and/or adaptive brightness | at least one of the optional params | `level` (int, 0-255), `percent` (int, 0-100, not with `level`), `auto` (boolean) |
+| `android_set_dark_mode` | Set the system theme | `mode` (`dark`, `light`, `auto`) | — |
+| `android_set_keep_screen_on` | Hold the screen on for a while and/or turn on "stay awake while charging" | at least one of the optional params | `hold_seconds` (int, 0-86400, 0 releases), `while_plugged_in` (boolean) |
+| `android_save_screenshot` | Write the current screenshot at full resolution to a file of a storage location; the image is not returned | `location_id` (string), `path` (string) | `format` (`png`, `jpeg`, default `png`), `quality` (int, 1-100, default 90, JPEG only) |
+| `android_start_screen_recording` | Record the screen to an MP4 file of a storage location; returns at once | `location_id` (string), `path` (string) | `max_duration_seconds` (int, 1-3600, default 300), `max_dimension` (int, 320-2560, default 1280) |
+| `android_stop_screen_recording` | Stop the recording (or cancel one awaiting consent); returns file, size and duration | — | — |
+| `android_get_screen_recording_state` | State of the current or last recording | — | — |
+
+**Permission**: `WRITE_SETTINGS` (special access, granted once with `adb shell appops set <app-id> WRITE_SETTINGS allow`) for `android_set_screen_timeout`, `android_set_auto_rotate`, `android_set_rotation` and `android_set_brightness`; `WRITE_SECURE_SETTINGS` (granted once with `adb shell pm grant`) for "stay awake while charging" in `android_set_keep_screen_on`; the elevated shell (Shizuku or root) for `android_set_dark_mode`, for `android_sleep_screen` and, when Android ignores the wake lock, for `android_wake_screen`; the accessibility service for `android_lock_screen`, `android_unlock_with_pin` and `android_save_screenshot`; Android's screen capture consent for recordings, plus write access to the storage location for the screenshot and the recording. The other tools need none.
+
+**Model**: elevated commands (`input keyevent KEYCODE_WAKEUP` and `KEYCODE_SLEEP`, `cmd uimode night`) run through the elevated shell under its rules (elevation on, blocklist, allowlist, approval). `android_dismiss_keyguard` starts a transparent activity that asks Android to dismiss the lock screen; on a secure lock screen Android shows its credential prompt and the tool points to `android_unlock_with_pin`. `android_unlock_with_pin` types the PIN stored encrypted in the app (Settings, Unlock PIN, or over adb) key by key with accessibility clicks and answers only once Android reports the device unlocked; a PIN that did not unlock is not typed again until the device is seen unlocked or the PIN is saved again, and one call types at a time. Pattern and password locks, and the SIM PIN prompt, are not handled. A recording is answered as a JSON state (`idle`, `awaiting_consent`, `recording`, `finished`, `failed`); the consent dialog is approved on the device, and the screen must be on at the start. See [the display tool reference](../tools/display.md).
+
+**Errors**: `McpToolException.InvalidParams` for a missing or out-of-range parameter, `level` and `percent` given together, or an unknown format or mode; `McpToolException.PermissionDenied` for a missing access (the message names the command that grants it), elevation off, refused or blocked, the accessibility service off, or no unlock PIN configured; `McpToolException.ActionFailed` when Android refuses a change, the lock screen stays, the PIN pad does not appear or the PIN does not unlock, an elevated command exits non-zero, the capture fails, or a recording is already in progress.
+
+### 25. Keys and Input Method Tools (6 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_press_key_code` | Press any Android key by `KEYCODE_*` name or number | exactly one of `key` (string) or `key_code` (int) | `long_press` (boolean, default false), `repeat` (int, 1-20, default 1) |
+| `android_list_key_codes` | List the key names this phone accepts with their numbers, and the media keys pressed without elevation | — | `filter` (string, at most 64 characters) |
+| `android_list_input_methods` | List the installed keyboards: `id`, `package_name`, `label`, `enabled`, `current`, `system` | — | — |
+| `android_set_input_method` | Switch to an enabled keyboard and check it is the one in use | `id` (string, `package/class`) | — |
+| `android_set_input_method_enabled` | Enable or disable an installed keyboard | `id` (string), `enabled` (boolean) | — |
+| `android_show_input_method_picker` | Open Android's keyboard picker on the phone | — | — |
+
+**Permission**: the elevated shell (Shizuku or root) for `android_press_key_code` except a media key without `long_press`, for `android_set_input_method_enabled`, and for `android_set_input_method` where the accessibility route is not available (before Android 11); the accessibility service for `android_set_input_method` (Android 11 and later) and `android_show_input_method_picker`. The two list tools need none.
+
+**Model**: a media key (play, pause, play/pause, stop, next, previous, rewind, fast forward, record, headset hook) goes to the playing app through Android's audio service, without elevation; every other key and any long press run `input keyevent [--longpress] <code>...` in the elevated shell with only the validated key number in the command. `android_set_input_method` uses the accessibility soft keyboard controller, else `ime set <id>`; `android_set_input_method_enabled` runs `ime enable` or `ime disable`; both check the result and do nothing when the keyboard is already in the requested state. `android_show_input_method_picker` opens a transparent screen of the app that takes the focus, asks for the picker from there and answers only once the accessibility service sees the picker window. On some phones the first presses of a burst of volume keys only open the volume panel. Keyboard labels come from other apps and are marked untrusted. See [the keys and automation tool reference](../tools/keys-automation.md).
+
+**Errors**: `McpToolException.InvalidParams` for both or neither of `key` and `key_code`, an unknown key, `repeat` out of range, or an id that is not a `package/class` of an installed keyboard; `McpToolException.PermissionDenied` for elevation off, refused or blocked, or the accessibility service off; `McpToolException.ActionFailed` when the keyboard is not enabled, the audio service is unavailable, the picker does not appear, or `input keyevent` or `ime` fails (the error result carries the exit code and output).
+
+### 26. Automation Tools (3 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_run_tasker_task` | Ask Tasker to run one of the user's tasks by name | `task` (string, at most 4000 characters) | `parameters` (string[], at most 10, read as `%par1`...), `variables` (object of lower-case name to string, at most 20) |
+| `android_list_tasker_tasks` | List the user's named Tasker tasks (`name`, `project`) | — | — |
+| `android_start_voice_assistant` | Start the phone's voice assistant | — | `mode` (`assist`, `voice_command`, default `assist`) |
+
+**Permission**: for the two Tasker tools, Tasker installed and turned on, its preference Misc, Allow External Access on, and `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` granted to the app (`adb shell pm grant <app-id> net.dinglisch.android.tasker.PERMISSION_RUN_TASKS`). The voice assistant tool needs none.
+
+**Model**: `android_run_tasker_task` sends Tasker's `ACTION_TASK` broadcast to the installed Tasker package and returns once Tasker has the request; Tasker runs the task on its own and ignores a name it does not have. `android_list_tasker_tasks` reads Tasker's content provider; task names come from Tasker and are marked untrusted. `android_start_voice_assistant` resolves the action first: when several apps handle it and none is the default, it starts the default assistant app if that one handles the action, otherwise starts nothing and fails with the candidates. See [the keys and automation tool reference](../tools/keys-automation.md).
+
+**Errors**: `McpToolException.InvalidParams` for a blank or too long `task`, and malformed `parameters` or `variables`; `McpToolException.PermissionDenied` when the Tasker permission is not granted or External Access is off (the message names the fix); `McpToolException.ActionFailed` when Tasker is not installed or turned off, Tasker gives no task list, or no assistant app handles the action or Android does not start it.
+
+### 27. Device Settings Tools (10 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_get_setting` | Read one setting; a key Android hides from apps is read through the elevated shell | `namespace` (`system`, `secure`, `global`), `key` (string) | — |
+| `android_list_settings` | List one namespace sorted by key, with a key filter and pages | `namespace` (string) | `filter` (string), `offset` (int, default 0), `limit` (int, 1-500, default 100), `elevated` (boolean, default false) |
+| `android_put_setting` | Write one setting and return the value it replaced | `namespace` (string), `key` (string), `value` (string, at most 16384 characters) | — |
+| `android_delete_setting` | Delete one setting | `namespace` (string), `key` (string) | — |
+| `android_set_flashlight` | Turn the flashlight on (optionally at a brightness level) or off | `enabled` (boolean) | `strength_level` (int, turning on only), `camera_id` (string) |
+| `android_get_flashlight_state` | List the flash units, their state and brightness range | — | — |
+| `android_set_wallpaper` | Set the home screen, lock screen or both wallpapers from an image URL or file | exactly one source: `url` (string) or `location_id` (string) with `path` (string) | `target` (`home`, `lock`, `both`, default `both`) |
+| `android_list_ringtones` | List the sounds offered as ringtones, notification sounds or alarms | `type` (`ringtone`, `notification`, `alarm`) | `name_query` (string) |
+| `android_get_default_ringtone` | Return the default ringtone, notification sound or alarm | `type` (string) | — |
+| `android_set_default_ringtone` | Set the default ringtone, notification sound or alarm, or silence | `type` (string), `uri` (string, a `content://` URI or `silent`) | — |
+
+**Permission**: `android_put_setting` needs `WRITE_SETTINGS` for `system` and `WRITE_SECURE_SETTINGS` for `secure` and `global` (granted once with `adb shell appops set <app-id> WRITE_SETTINGS allow` and `adb shell pm grant <app-id> android.permission.WRITE_SECURE_SETTINGS`), else the elevated shell (Shizuku or root); `android_delete_setting` always needs the elevated shell; `android_set_default_ringtone` needs `WRITE_SETTINGS`; `android_list_ringtones` also lists the sounds of shared storage when `READ_MEDIA_AUDIO` is granted. The other tools need none (`SET_WALLPAPER` is granted at install).
+
+**Model**: keys are letters, digits and `_ . : -`, at most 255 characters. Reads go through Android's settings API (`source` `api`) and fall back to `settings get` or `settings list` in the elevated shell (`source` `elevated_shell`) for hidden keys, so an API list is never `complete`; elevated commands quote the key and value and the approval names the setting. A listed value over 300 characters is cut and marked `value_truncated`; `android_put_setting` returns `previous_value` (left out, with `previous_value_known` false, for a hidden key). Writing a `secure` key such as `enabled_accessibility_services` without this app's service can turn off the accessibility service. The flashlight uses Android's camera manager, remembers the last flash units listed, and turning off without `camera_id` turns off every flash unit. A wallpaper URL is downloaded under the download tool's settings and size limit into a temporary file deleted afterwards; the image must be decodable. `android_set_default_ringtone` reads the default back to detect a sound Android ignored. Values returned from the phone are marked untrusted. See [the device settings tool reference](../tools/device-settings.md).
+
+**Errors**: `McpToolException.InvalidParams` for an unknown namespace or type, a malformed key, a value, `limit`, `offset` or `strength_level` out of range, or zero or several wallpaper sources; `McpToolException.PermissionDenied` for a missing write access (the message names the command), elevation off, refused or blocked, or a device policy forbidding the wallpaper; `McpToolException.ActionFailed` when the elevated command fails, no flash unit is listed or Android refuses the torch, the download or the image decode fails, or the ringtone URI is not an audio file the app can read or Android does not apply it; a timeout when an elevated command outlasts the Shell foreground wait.
+
+### 28. Audio and Media Tools (19 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_get_audio_state` | Each stream's volume (index, range, percent, muted), ringer mode, Do Not Disturb, whether music plays, audio mode and output devices | — | — |
+| `android_set_volume` | Set a stream's volume to a level or a percent; returns the volume Android applied | `stream` (string: `music`, `ring`, `notification`, `alarm`, `voice_call`, `system`, `dtmf`, `accessibility`), exactly one of `level` (int) or `percent` (int, 0-100) | `show_ui` (boolean, default false) |
+| `android_adjust_volume` | Raise or lower a stream by steps, or mute, unmute or toggle its mute | `stream` (string), `direction` (string: `raise`, `lower`, `mute`, `unmute`, `toggle_mute`) | `steps` (int, 1-50, default 1), `show_ui` (boolean, default false) |
+| `android_set_ringer_mode` | Set the ringer mode; returns the mode Android applied | `mode` (string: `normal`, `vibrate`, `silent`) | — |
+| `android_get_do_not_disturb` | The Do Not Disturb mode, and whether the app has the access to change it | — | — |
+| `android_set_do_not_disturb` | Set Do Not Disturb; returns the resulting mode | `mode` (string: `off`, `priority`, `alarms`, `total_silence`) | — |
+| `android_list_media_sessions` | List the active media players, highest priority first, with app, state, title, artist, album, duration, position and supported actions | — | — |
+| `android_media_control` | Send a transport command to a media player, or a media key when no session is reachable | `action` (string: `play`, `pause`, `play_pause`, `next`, `previous`, `stop`, `fast_forward`, `rewind`, `seek_to`) | `package_name` (string), `position_ms` (int, ≥ 0; required by `seek_to` and only by it) |
+| `android_play_audio` | Play a sound from an HTTP(S) URL or a storage location file, replacing the sound this app plays; returns once it plays | exactly one source: `url` (string), or `location_id` and `path` (strings) | `loop` (boolean, default false), `volume` (number, 0-1, default 1), `usage` (string: `media`, `alarm`, `notification`, `assistant`, default `media`) |
+| `android_stop_audio` | Stop the sound `android_play_audio` plays | — | — |
+| `android_get_audio_playback_state` | The state of that sound (`idle`, `preparing`, `playing`, `completed`, `stopped`, `error`), its source, position, duration and loop | — | — |
+| `android_speak_text` | Speak a text aloud with the text-to-speech engine; returns `utterance_id` and `finished` | `text` (string, 1-4000 characters) | `language` (BCP 47 tag), `voice` (string), `rate`, `pitch` (number, 0.1-4, default 1), `queue` (string: `flush`, `add`, default `flush`), `wait_until_done` (boolean, default false) |
+| `android_stop_speaking` | Stop the speech and drop the queued texts | — | — |
+| `android_list_tts_voices` | List the engine's voices (locale, quality, latency, network, installed), the engine and its default voice | — | `language` (string, locale prefix), `limit` (int, 1-1000, default 100) |
+| `android_start_audio_recording` | Record the microphone into a storage location file, in a foreground service; one recording at a time | `location_id` (string), `path` (string) | `format` (string: `m4a`, `ogg`, `3gp`, default `m4a`), `source` (string: `mic`, `voice_recognition`, `camcorder`, `unprocessed`, default `mic`), `max_duration_seconds` (int, 1-3600, default 300) |
+| `android_stop_audio_recording` | Stop the recording, close its file and return its final state with the file size | — | — |
+| `android_get_audio_recording_state` | The running recording, else the last one with why it stopped, else `idle` | — | — |
+| `android_vibrate` | Vibrate once, or play a pattern, optionally repeated until cancelled | exactly one of `duration_ms` (int, 1-10000) or `pattern` (int[], at most 64 steps, 60 s in all, starting with a wait) | `amplitude` (int, 1-255, with `duration_ms`), `amplitudes` (int[], 0-255 per step, with `pattern`), `repeat` (int, -1 to last index, default -1, with `pattern`), `usage` (string: `alarm`, `notification`, `ringtone`, `touch`, `media`, default `alarm`) |
+| `android_cancel_vibration` | Stop the vibration the app started, a repeating pattern included | — | — |
+
+**Permission**: no permission gates the registration; each tool needs its access when called. Silencing the ringer or the ring and notification streams and changing Do Not Disturb need the Do Not Disturb access; `android_list_media_sessions` needs the notification listener access; `android_start_audio_recording` needs `RECORD_AUDIO` (runtime) and a storage location that allows writing.
+
+**Model**: the sound, the speech, the recording and the vibration keep going between calls, one of each at a time, and are released when the MCP server stops. `android_play_audio` follows the download settings (plain HTTP, local network) and the file size limit; the recording stops at `android_stop_audio_recording`, its maximum duration, the file size limit or server stop, runs in a microphone foreground service, and reports `"silenced": true` with a warning when Android feeds it silence. `android_media_control` targets `package_name`, else the player playing, else the first session. Anyone who can reach these tools can play sounds, speak and record the room, so they belong on a server with authentication on. With Privacy Mode on, output device names, media titles, artists, albums and app names are processed, and placeholders in `text` are resolved; with it off, nothing is processed. See [the audio tool reference](../tools/audio.md).
+
+**Errors**: `McpToolException.InvalidParams` for invalid parameters (an unknown enum value, both or neither of an exclusive pair, an out-of-range number); `McpToolException.PermissionDenied` without the Do Not Disturb, notification or microphone access; `McpToolException.ActionFailed` for a device with fixed volume or without vibrator, no text-to-speech engine or voice, a sound that cannot be played and a recording Android refuses.
+
+### 29. Reminders and Scheduling Tools (16 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_post_notification` | Post a notification of this app; returns its `id` | `title` (string, 1-250 characters) | `text` (string, up to 4000), `importance` (string: `low`, `default`, `high`, default `default`), `open_uri` (absolute URI, not `file:`, up to 2000), `id` (int, 1-1000000, replaces that notification) |
+| `android_cancel_posted_notification` | Remove a notification the agent or a reminder posted, by id | `id` (int) | — |
+| `android_list_posted_notifications` | List the notifications of the agent and reminders still showing, newest first | — | — |
+| `android_create_reminder` | Set a reminder: a notification posted at a time, up to 366 days ahead; returns `id`, `trigger_at` and `exact` | `title` (string), exactly one of `at` (ISO-8601 date-time) or `in_seconds` (int, > 0) | `text`, `importance`, `open_uri` (as in `android_post_notification`) |
+| `android_list_reminders` | List the reminders still waiting, the soonest first | — | — |
+| `android_cancel_reminder` | Cancel a reminder still waiting | `id` (int) | — |
+| `android_set_alarm` | Ask the clock app to set an alarm, once or repeating | `hour` (int, 0-23), `minutes` (int, 0-59) | `label` (string, up to 200), `days` (string[]: `monday` … `sunday`), `vibrate` (boolean), `skip_ui` (boolean, default true) |
+| `android_set_timer` | Ask the clock app to start a countdown timer | `seconds` (int, 1-86400) | `label` (string, up to 200), `skip_ui` (boolean, default true) |
+| `android_show_alarms` | Open the clock app's alarm list on the screen | — | — |
+| `android_dismiss_alarm` | Ask the clock app to dismiss an alarm | — | `mode` (string: `next`, `all`, `time`, `label`, default `next`), `hour`, `minutes` (int, with `time`), `label` (string, required with `label`) |
+| `android_snooze_alarm` | Ask the clock app to snooze the alarm ringing now | — | `minutes` (int, 1-60, default the clock app's) |
+| `android_get_next_alarm` | The next alarm clock set on the phone by any app, or `null` | — | — |
+| `android_schedule_action` | Schedule one call of another tool of this server, run by the phone later (up to 31 days) with no client connected | `tool` (string), exactly one of `at` (ISO-8601 date-time) or `in_seconds` (int, > 0) | `arguments` (object, up to 16000 characters of JSON, default `{}`) |
+| `android_list_scheduled_actions` | List the scheduled actions kept (waiting and the last 50 finished), latest run time first | — | `status` (string: `pending`, `running`, `succeeded`, `failed`, `skipped`, `interrupted`, `cancelled`) |
+| `android_cancel_scheduled_action` | Cancel a scheduled action still `pending` | `id` (int) | — |
+| `android_get_scheduled_action_result` | One scheduled action with its arguments, status and kept result (up to 8000 characters) | `id` (int) | — |
+
+**Permission**: `POST_NOTIFICATIONS` (runtime) for the notifications and reminders; `SET_ALARM` (normal, declared) for the clock app tools; exact alarms through `USE_EXACT_ALARM` or the user-granted `SCHEDULE_EXACT_ALARM`, without which reminders and actions use inexact alarms and the result carries a `note`. No permission gates the registration.
+
+**Model**: a reminder is kept in the app's private storage and armed on an Android alarm, armed again after a reboot, an app update, the exact alarm grant and each server start; at most 100 wait. The clock app tools send Android's standard alarm intents, so the clock app decides what it does and a success only means it received the request (`android_get_next_alarm` shows the result); its screen opens from the background only with the accessibility service on. A scheduled action runs at most once through the same handler a client reaches, only while the server runs (waiting up to 2 minutes for it), and is skipped when it starts more than 10 minutes late (60 with an inexact alarm), when `schedule_action` or its tool is turned off, a parameter of it is turned off or the tool is not registered; it runs for 5 minutes at most and ends `interrupted`, never rerun, when the app stops meanwhile; at most 50 wait. It refuses to schedule the scheduled action tools, an unknown tool, and an elevated shell command. Times in results carry the phone's offset. With Privacy Mode on, placeholders in the notification fields are resolved; scheduled arguments are resolved by the tool when it runs. See [the reminders tool reference](../tools/reminders.md).
+
+**Errors**: `McpToolException.InvalidParams` for invalid parameters, a time that is past, too far or given both ways, and a tool that cannot be scheduled; `McpToolException.PermissionDenied` when notifications or the category are off, and for an elevated shell command; `McpToolException.ActionFailed` for an unknown or finished id, the reminder or action limit, no clock app handling the intent, and a refused request.
+
+### 30. Device Status and Diagnostics Tools (13 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_get_device_info` | Hardware and Android build, uptime and boot time, locales, time zone and screen (size, density, refresh rate, rotation) | — | — |
+| `android_get_battery_status` | Level, charging state, plug type, health, temperature, voltage, cycle count, current and power-save state | — | — |
+| `android_get_storage_status` | Each storage volume with total and free bytes (internal storage first, with the space apps could get once caches are cleared) | — | — |
+| `android_get_memory_status` | Total, available and low-memory threshold bytes, and whether memory is low | — | — |
+| `android_get_thermal_status` | Thermal status, headroom and battery temperature; optionally the temperature of every thermal zone | — | `include_zones` (boolean, default false) |
+| `android_list_sensors` | List the sensors with their `type` number, name, vendor, range, resolution and reporting mode | — | — |
+| `android_read_sensor` | Listen to a sensor for the time of the call and return its samples | `type` (int, 1 or more) | `name` (string), `samples` (int, 1-200, default 1), `duration_ms` (int, 1-30000, default 2000), `rate` (`normal`, `ui`, `game`, default `game`) |
+| `android_get_step_count` | Steps counted since the phone last started | — | — |
+| `android_reboot_device` | Restart the phone, 2 seconds after the command is approved | `confirm` (boolean `true`) | — |
+| `android_shutdown_device` | Turn the phone off, 2 seconds after the command is approved | `confirm` (boolean `true`) | — |
+| `android_read_logcat` | Read the system log, newest lines, filtered by priority, tag, app or time | — | `priority` (`verbose`, `debug`, `info`, `warn`, `error`, `fatal`, default `info`), `tag` (string), `package_name` (string), `since` (ISO-8601 with offset), `lines` (int, 1-5000, default 200), `buffer` (`default`, `main`, `system`, `crash`, `events`, `radio`, `all`), `elevated` (boolean) |
+| `android_dumpsys` | Dump the internal state of a system service, paged by byte offset | `service` (string) | `args` (string[], at most 32), `offset` (int, default 0) |
+| `android_list_dumpsys_services` | List the service names `android_dumpsys` accepts | — | — |
+
+**Permission**: the status tools use public Android APIs and need none, and are always registered. `android_get_step_count` and the step sensors of `android_read_sensor` need `ACTIVITY_RECOGNITION`, the heart rate sensor `BODY_SENSORS` (runtime, granted with `adb shell pm grant`). `android_read_logcat` uses `READ_LOGS` or the elevated shell. `android_dumpsys`, `android_list_dumpsys_services`, `android_reboot_device`, `android_shutdown_device` and the `include_zones` part of `android_get_thermal_status` use the elevated shell only.
+
+**Model**: elevated means the shell tools' rules (Shizuku or root, elevation on in Settings, Shell, the blocklist, then auto-allow, the allowlist or an approval on the phone; every command in the server log and in `android_shell_list`). A value the phone does not report is `null`. `android_read_sensor` registers its listener for the call only and removes it before returning; it ends at `samples` events or `duration_ms`, whichever comes first. `android_read_logcat` answers at most 48 KiB, oldest lines dropped first; without `elevated` it uses `READ_LOGS` when held, else the elevated shell; since Android 13 `READ_LOGS` shows only the app's own logs while the app is in the background (`scope` `app_only_in_background`), the elevated shell shows all (`all`). Every logcat value is validated and passed as one argument. `android_dumpsys` runs again on each `offset` call (`next_offset` when truncated), so the state may change between parts; some arguments change the phone's state (`battery set level`), and an allowlist entry such as `dumpsys *` lets them run without an approval. `android_reboot_device` and `android_shutdown_device` run `sleep 2; svc power reboot` or `svc power shutdown`, answer before the phone goes down and refuse anything but `confirm: true`; the server stops with the phone. Logs and dumps are outside Privacy Mode; results carrying text from the phone start with the untrusted-content warning. See [the device tool reference](../tools/device.md).
+
+**Errors**: `McpToolException.InvalidParams` for an argument of the wrong type or range, a tag, service or argument with other characters, an app that is not installed and `confirm` not `true`; `McpToolException.PermissionDenied` for a missing `ACTIVITY_RECOGNITION`, `BODY_SENSORS` or `READ_LOGS` (with the grant command) or a refusal of the elevated shell; `McpToolException.ActionFailed` for no sensor of that type or name, no step counter or count within 5 s, logcat not ending within 15 s, a failed `dumpsys -l` and a power command that ended at once; `McpToolException.Timeout` for an elevated command that outlasts the Shell's foreground wait.
+
+### 31. Accounts and Health Tools (6 tools)
+
+| Tool | Description | Required Params | Optional Params |
+|------|-------------|-----------------|-----------------|
+| `android_list_accounts` | List the accounts Android shows the app (`type`, `name`); optionally every account of every Android user, from `dumpsys account` | — | `include_hidden` (boolean, default false; switchable in Settings, MCP Tools) |
+| `android_get_health_connect_status` | Whether Health Connect is available, which read permissions are granted, and the background and history permissions | — | — |
+| `android_list_health_record_types` | List the 19 record types with permission, granted state, fields and aggregation metrics | — | — |
+| `android_read_health_records` | One page of the records of a type in a period, newest first | `type` (string) | `start_time` (ISO-8601 with offset, default 7 days before `end_time`), `end_time` (ISO-8601 with offset, default now), `limit` (int, 1-1000, default 50), `page_token` (string), `ascending` (boolean, default false) |
+| `android_aggregate_health_data` | Totals and averages of a type over calendar days, without counting twice what several apps recorded | `type` (string) | `start_date` (`YYYY-MM-DD`, default 6 days before `end_date`), `end_date` (`YYYY-MM-DD`, default today, at most 366 days), `group_by` (`day`, `none`, default `day`) |
+| `android_open_health_permissions` | Open the app's Health Connect permission screen on the phone | — | — |
+
+**Permission**: the tools are always registered; each call fails naming the missing access. `android_list_accounts` needs none (Android returns only the accounts visible to the app; `GET_ACCOUNTS` no longer widens that). With `include_hidden` it needs the elevated shell (Shizuku or root, elevation on in Settings, Shell). Health Connect reading needs `android.permission.health.READ_<TYPE>` per record type (granted on the Health Connect screen or with `adb shell pm grant`), plus `READ_HEALTH_DATA_IN_BACKGROUND` and `READ_HEALTH_DATA_HISTORY` (Android 14, SDK extension 13) to read in the background and beyond 30 days before the first grant; without them a read returns fewer records, not an error.
+
+**Model**: `include_hidden` runs `dumpsys account` the way `android_shell_exec` runs an elevated command (same approval, blocklist and log); dump accounts come first with `user_id` and `visible_to_app`, then the visible accounts the dump lacks with `user_id` `null`, and `elevated_output_truncated` tells when the dump was cut. Like `fresh_fix` of the Location tools, `include_hidden` is a switchable parameter: when turned off in Settings, MCP Tools, the tool lists only the accounts Android shows the app, whatever the client sends. Health Connect is used through Android's own API (Android 14+, API 34), with no library and no Google Play services; on Android 13 every Health Connect tool except `android_list_health_record_types` and `android_get_health_connect_status` fails. Record types: `steps`, `distance`, `active_calories`, `total_calories`, `heart_rate`, `resting_heart_rate`, `heart_rate_variability`, `oxygen_saturation`, `blood_pressure`, `weight`, `height`, `body_fat`, `sleep`, `exercise`, `respiratory_rate`, `body_temperature`, `blood_glucose`, `hydration`, `floors_climbed`. An exercise route is never read. Aggregation uses Health Connect's own deduplication, one call per metric; `blood_pressure` aggregates only from Android 15 (or Android 14 with SDK extension 10). With Privacy Mode on, account names that are e-mail addresses or phone numbers are replaced as such and other names are free text, and the titles and notes of sleep and exercise sessions are free text; measured values are returned as read, so turning the tools off in Settings, MCP Tools, or not granting the permissions keeps them from a client. See [the accounts and health tool reference](../tools/accounts-health.md).
+
+**Errors**: `McpToolException.InvalidParams` for an unknown `type`, invalid dates, periods or limits and a bad `page_token`; `McpToolException.PermissionDenied` for a missing Health Connect permission (naming it and the `adb` command) or an account list Android refuses; `McpToolException.ActionFailed` for Health Connect not available (Android 13), the rate limit, `blood_pressure` aggregation on an older phone, a failed `dumpsys account` and a Health Connect error code; `McpToolException.Timeout` for a Health Connect call not answered within 30 s.
+
 ---
 
 ## Android-Specific Conventions
@@ -694,7 +1007,7 @@ HomeScreen contains a TopAppBar, then a scrollable layout with: ServerStatusCard
 ### Integration Tests
 
 - **Framework**: Ktor `testApplication`, JUnit 5, MockK
-- **Scope**: Full HTTP stack (authentication, JSON-RPC protocol, tool dispatch) via in-process Ktor test server; all 18 tool categories, error code propagation
+- **Scope**: Full HTTP stack (authentication, JSON-RPC protocol, tool dispatch) via in-process Ktor test server; all 31 tool categories, error code propagation
 - **Mocking**: Mock Android services (`ActionExecutor`, `AccessibilityServiceProvider`, `ScreenCaptureProvider`, `AccessibilityTreeParser`, `ElementFinder`, `TypeInputController`, `StorageLocationProvider`, `FileOperationProvider`, `AppManager`, `CameraProvider`, `LocationProvider`, `ContactsManager`, `CallsManager`, `CalendarManager`) via interfaces; real SDK `Server` behind the production stateless endpoint (`installMcpStatelessTransport`) and `BearerTokenAuth`
 - **Infrastructure**: `McpIntegrationTestHelper` configures `testApplication` with same routing as production `McpServer`; uses SDK `Client` + `StreamableHttpClientTransport` for type-safe MCP communication
 - **Real engine**: `ToolCallCancellationNettyIntegrationTest` serves the endpoint on a real Netty engine, as the in-process test engine has no connection to close, and checks that a client closing its HTTP/1.1 connection or resetting its HTTP/2 (h2c) stream cancels the running tool call and leaves no session behind. `StatelessSessionCleanupIntegrationTest` also runs on it, with bearer authentication on, and checks that every POST reaching the transport leaves no SDK session behind, whether the transport refuses it (each of its refusals, with its status) or answers it, that 150 refused POSTs do not stop a later tool call, that 32 tool calls running at once are all answered and cleaned up, and that requests refused by authentication or as GET or DELETE never open a session
@@ -1008,7 +1321,7 @@ All common development tasks are accessible via `make <target>`. Run `make help`
 
 - **[TOOLS.md](TOOLS.md)** — Git branching conventions, commit format, PR creation, GitHub CLI commands, and local CI testing with `act`
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Detailed application architecture: component interactions, service lifecycle diagrams, threading model, inter-service communication patterns
-- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 93 tools
+- **[the tool reference](../tools/overview.md)** — Full MCP tools documentation, one page per category, with parameter tables, usage examples, errors, and implementation notes for all 263 tools
 
 ---
 
