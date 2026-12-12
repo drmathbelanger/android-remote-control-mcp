@@ -78,6 +78,9 @@ interface HealthConnectGateway {
         lastDay: LocalDate,
     ): List<HealthDayTotals>
 
-    /** Opens Health Connect's permission screen for this app; false when no screen answers the intent. */
-    fun openPermissionScreen(): Boolean
+    /**
+     * Opens the first [HealthScreen] Android starts for this app and returns it; null when none answers. Throws
+     * [HealthConnectFailure.ScreenRefused] when Android refused every screen that exists.
+     */
+    fun openPermissionScreen(): HealthScreen?
 }

@@ -116,7 +116,7 @@ With `group_by` `none`, the metrics are in `totals` instead of `days`. A metric 
 
 ## `android_open_health_permissions`
 
-Opens the Health Connect screen of the app on the phone, where the user grants or revokes each read permission, and needs the screen on and unlocked to be of use, since Android shows it like any other screen.
+Opens Health Connect on the phone for the user to grant or revoke the read permissions, and says which screen opened. Health Connect keeps the screen that manages one app's permissions directly, `android.health.connect.action.MANAGE_HEALTH_PERMISSIONS`, for apps holding a system permission, so the tool first tries `android.health.connect.action.SHOW_HEALTH_PERMISSIONS`, which opens the app's permissions once it holds a health permission and the list of apps before that, and, when the phone has no such screen or refuses it, Health Connect's home screen, `android.health.connect.action.HEALTH_HOME_SETTINGS`, where the user taps App permissions, then the app. When Android refuses both, the call fails with permission denied and the path to follow in Settings. The screen must be on and unlocked for the user to see it, since Android shows it like any other screen.
 
 ## Errors
 

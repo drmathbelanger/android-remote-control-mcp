@@ -1,7 +1,9 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthConnectFailure
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthRecordType
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthScreen
 import io.mockk.every
 import io.mockk.verify
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -87,19 +89,45 @@ class AccountsHealthStatusToolsTest {
         }
 
     @Test
-    fun `open_health_permissions opens the screen or says why it cannot`() =
+    fun `open_health_permissions says which screen opened`() =
         runTest {
             val tools = AccountsHealthToolFixture()
             val handler = OpenHealthPermissionsHandler(tools.context)
-            every { tools.health.openPermissionScreen() } returns true
 
-            val opened = handler.execute(noArguments)
+            every { tools.health.openPermissionScreen() } returns HealthScreen.APP_PERMISSIONS
+            val permissions = (handler.execute(noArguments).content.single() as TextContent).text
             assertEquals(
-                "Opened Health Connect's permission screen for this app: the user grants the read permissions there",
-                (opened.content.single() as TextContent).text,
+                "Opened Health Connect's app permissions screen " +
+                    "(android.health.connect.action.SHOW_HEALTH_PERMISSIONS): it shows this app " +
+                    "once it holds a health permission, else the list of apps; " +
+                    "the user grants the read permissions there",
+                permissions,
             )
 
-            every { tools.health.openPermissionScreen() } returns false
+            every { tools.health.openPermissionScreen() } returns HealthScreen.HOME
+            val home = (handler.execute(noArguments).content.single() as TextContent).text
+            assertEquals(
+                "Opened Health Connect's home screen (android.health.connect.action.HEALTH_HOME_SETTINGS): the user " +
+                    "taps App permissions, then this app, and grants the read permissions there",
+                home,
+            )
+        }
+
+    @Test
+    fun `open_health_permissions explains a refused, missing or unavailable screen`() =
+        runTest {
+            val tools = AccountsHealthToolFixture()
+            val handler = OpenHealthPermissionsHandler(tools.context)
+
+            every { tools.health.openPermissionScreen() } throws HealthConnectFailure.ScreenRefused()
+            val refused = toolFailure { handler.execute(noArguments) }
+            assertEquals(
+                "Android refused to open Health Connect's screens to this app: on the phone, open Settings, " +
+                    "Security & privacy, Privacy controls, Health Connect, App permissions",
+                assertInstanceOf(McpToolException.PermissionDenied::class.java, refused).message,
+            )
+
+            every { tools.health.openPermissionScreen() } returns null
             val noScreen = toolFailure { handler.execute(noArguments) }
             assertInstanceOf(McpToolException.ActionFailed::class.java, noScreen)
 

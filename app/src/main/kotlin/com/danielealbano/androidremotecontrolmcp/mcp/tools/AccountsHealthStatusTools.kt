@@ -2,6 +2,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthRecordType
+import com.danielealbano.androidremotecontrolmcp.services.health.HealthScreen
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonObject
@@ -94,23 +95,37 @@ internal class ListHealthRecordTypesHandler(
     }
 }
 
-/** `open_health_permissions`: opens Health Connect's permission screen of this app, for the user to grant reads. */
+/**
+ * `open_health_permissions`: opens the Health Connect screen a third-party app may open, its app permissions screen,
+ * else its home screen, for the user to grant the reads, and says which one opened.
+ */
 internal class OpenHealthPermissionsHandler(
     private val context: AccountsHealthToolContext,
 ) {
     suspend fun execute(arguments: JsonObject?): CallToolResult {
         context.strict(arguments)
         context.requireHealthConnect()
-        if (!context.health.openPermissionScreen()) {
-            throw McpToolException.ActionFailed(
-                "No screen answered Health Connect's permission intent: open Settings, Security & privacy, Privacy " +
-                    "controls, Health Connect, App permissions",
-            )
-        }
-        return McpToolUtils.textResult(
-            "Opened Health Connect's permission screen for this app: the user grants the read permissions there",
-        )
+        val screen =
+            context.healthCall { context.health.openPermissionScreen() }
+                ?: throw McpToolException.ActionFailed(
+                    "No Health Connect screen answered: on the phone, open Settings, Security & privacy, Privacy " +
+                        "controls, Health Connect, App permissions",
+                )
+        return McpToolUtils.textResult(openedMessage(screen))
     }
+
+    private fun openedMessage(screen: HealthScreen): String =
+        when (screen) {
+            HealthScreen.APP_PERMISSIONS -> {
+                "Opened Health Connect's app permissions screen (${screen.action}): it shows this app once it holds " +
+                    "a health permission, else the list of apps; the user grants the read permissions there"
+            }
+
+            HealthScreen.HOME -> {
+                "Opened Health Connect's home screen (${screen.action}): the user taps App permissions, then this " +
+                    "app, and grants the read permissions there"
+            }
+        }
 
     fun register(
         registrar: LoggedToolRegistrar,
@@ -119,8 +134,8 @@ internal class OpenHealthPermissionsHandler(
         registrar.addTool(
             TOOL_NAME,
             "$toolNamePrefix$TOOL_NAME",
-            "Opens Health Connect's permission screen of this app on the phone, where the user grants or revokes " +
-                "its health read permissions.",
+            "Opens Health Connect on the phone, at its app permissions screen when Android allows it, else at its " +
+                "home screen, for the user to grant the health read permissions; the result says which screen opened.",
             NO_PARAMETERS,
         ) { request -> execute(request.arguments) }
     }

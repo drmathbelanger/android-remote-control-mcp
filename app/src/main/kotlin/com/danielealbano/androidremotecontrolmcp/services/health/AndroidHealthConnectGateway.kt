@@ -12,9 +12,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-// HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS, kept as text so the class is not touched below Android 14
-private const val ACTION_MANAGE_HEALTH_PERMISSIONS = "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS"
-
 private const val GRANTED = PackageManager.PERMISSION_GRANTED
 
 /**
@@ -59,16 +56,19 @@ class AndroidHealthConnectGateway
             return FrameworkHealthMetrics.byDay(manager(), type, firstDay, lastDay)
         }
 
-        override fun openPermissionScreen(): Boolean {
-            val intent =
-                Intent(ACTION_MANAGE_HEALTH_PERMISSIONS)
-                    .putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        override fun openPermissionScreen(): HealthScreen? = openFirstScreen(HealthScreen.entries, ::start)
+
+        private fun start(screen: HealthScreen): ScreenStart {
+            val intent = Intent(screen.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (screen.withPackage) intent.putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName)
             return try {
                 context.startActivity(intent)
-                true
+                ScreenStart.STARTED
             } catch (_: ActivityNotFoundException) {
-                false
+                ScreenStart.NOT_FOUND
+            } catch (_: SecurityException) {
+                // A screen guarded by a permission this app cannot hold: the next one is tried
+                ScreenStart.REFUSED
             }
         }
 
