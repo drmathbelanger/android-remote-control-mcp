@@ -43,7 +43,7 @@ internal object CallToolSchemas {
         ToolSchema(
             properties =
                 buildJsonObject {
-                    property("number", "string", "The number or code to call, as given")
+                    property("number", "string", "The number to call, as given; ',' pauses before tones")
                     putJsonObject("account_id") {
                         put("type", "integer")
                         put("minimum", 1)

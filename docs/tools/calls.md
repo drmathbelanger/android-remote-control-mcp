@@ -26,11 +26,11 @@ A result of `requested` means that Android accepted the request while a call was
 
 ## `android_place_call`
 
-Calls a number, which Android receives exactly as given, emergency numbers and codes with `*` and `#` included, and a call already in progress does not stop it.
+Calls a number, which Android receives exactly as given, emergency numbers included, and a call already in progress does not stop it. A USSD or MMI code is refused, since Android would run it as a request to the carrier or as a phone setting instead of calling it: a number whose dialable part before the first `,` pause or `;` wait starts with `*` or `#`, or ends with `#`, is refused with `number: USSD and MMI codes (starting with * or #, or ending with #) are refused: send a USSD code with android_send_ussd`, and [`android_send_ussd`](calls-advanced.md) sends USSD codes with its own safeguards. Tones after a pause stay allowed, such as `+16505550100,,1234#`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `number` | string | | The number or code to call, not blank |
+| `number` | string | | The number to call, not blank and not a USSD or MMI code, with `,` pauses and `;` waits before tones |
 | `idempotency_key` | string | | See safe actions above |
 | `confirm` | boolean | | See safe actions above |
 | `account_id` | integer | | The SIM to call from, and without it Android uses the default SIM or asks you |
@@ -94,4 +94,4 @@ With Privacy Mode on, every `number` is handled as a phone number and the `displ
 
 ## Security
 
-`android_place_call` calls any number, emergency numbers and paid codes included, so it needs `confirm: true`, which an agent sets only after you asked for the call, and the switches of each tool in Settings, MCP Tools can turn the action tools off. The read tools return the call history and the numbers and names of the people in it, with the untrusted content warning, so unless every client of the server should see them, turn the tools off or do not grant the permissions, while the server log and logcat get only tool names, ids, counts, states and exception class names, never numbers, names, SIM names or carriers.
+`android_place_call` calls any number, emergency and paid numbers included, but never runs a USSD or MMI code, so it needs `confirm: true`, which an agent sets only after you asked for the call, and the switches of each tool in Settings, MCP Tools can turn the action tools off. The read tools return the call history and the numbers and names of the people in it, with the untrusted content warning, so unless every client of the server should see them, turn the tools off or do not grant the permissions, while the server log and logcat get only tool names, ids, counts, states and exception class names, never numbers, names, SIM names or carriers.

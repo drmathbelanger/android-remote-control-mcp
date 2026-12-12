@@ -36,7 +36,8 @@ internal object CallToolDescriptions {
             "without the Contacts permission)."
 
     fun place(prefix: String): String =
-        "Calls 'number' as given (any number or code). 'account_id' picks the SIM " +
+        "Calls 'number' as given; USSD and MMI codes (* or # first, or # last) are refused, use " +
+            "${prefix}${TelephonyToolNames.SEND_USSD}. 'account_id' picks the SIM " +
             "(${prefix}${CallToolNames.LIST_ACCOUNTS}); without it Android uses the default SIM or asks the user. " +
             "'speaker': true starts the call on speakerphone. Returns status: dialing when the call started within " +
             "3 seconds, or requested with a hint when Android took the request but no call started (it may be " +
