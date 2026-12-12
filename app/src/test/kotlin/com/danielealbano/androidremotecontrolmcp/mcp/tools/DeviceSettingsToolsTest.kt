@@ -125,9 +125,10 @@ class DeviceSettingsToolsTest {
         private fun listArgs(
             name: String,
             value: Int,
+            namespace: String = "system",
         ): JsonObject =
             buildJsonObject {
-                put("namespace", "system")
+                put("namespace", namespace)
                 put(name, value)
             }
 
@@ -150,6 +151,35 @@ class DeviceSettingsToolsTest {
                 assertEquals(listOf("key_2", "key_3"), page)
                 assertEquals(5, json["total"]!!.jsonPrimitive.int)
                 assertTrue(json["has_more"]!!.jsonPrimitive.boolean)
+            }
+
+        @Test
+        fun `a provider listing is not complete and points to elevated`() =
+            runTest {
+                coEvery { settings.list(SettingsNamespace.SECURE, false) } returns
+                    SettingsListing(entries, SettingSource.API, complete = false)
+
+                val json = deviceSettingsJson(ListSettingsHandler(settings).execute(listArgs("limit", 1, "secure")))
+
+                assertFalse(json["complete"]!!.jsonPrimitive.boolean)
+                assertTrue(json["note"]!!.jsonPrimitive.content.contains("elevated: true"))
+            }
+
+        @Test
+        fun `a complete elevated listing has no note`() =
+            runTest {
+                coEvery { settings.list(SettingsNamespace.SECURE, true) } returns
+                    SettingsListing(entries, SettingSource.ELEVATED_SHELL, complete = true)
+                val arguments =
+                    buildJsonObject {
+                        put("namespace", "secure")
+                        put("elevated", true)
+                    }
+
+                val json = deviceSettingsJson(ListSettingsHandler(settings).execute(arguments))
+
+                assertTrue(json["complete"]!!.jsonPrimitive.boolean)
+                assertFalse(json.containsKey("note"))
             }
 
         @Test
@@ -185,6 +215,7 @@ class DeviceSettingsToolsTest {
 
                 assertEquals("elevated_shell", json["source"]!!.jsonPrimitive.content)
                 assertFalse(json["complete"]!!.jsonPrimitive.boolean)
+                assertTrue(json["note"]!!.jsonPrimitive.content.contains("cut"))
             }
 
         @Test

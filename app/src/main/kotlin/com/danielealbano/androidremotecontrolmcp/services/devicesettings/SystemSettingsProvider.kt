@@ -14,7 +14,10 @@ data class SettingRead(
     val source: SettingSource,
 )
 
-/** A namespace listed, sorted by key; [complete] is false when the elevated output was cut. */
+/**
+ * A namespace listed, sorted by key. [complete] is true only for a full elevated listing: a listing through the
+ * settings provider may miss the keys Android hides from apps, and an elevated one is cut at the Shell output limit.
+ */
 data class SettingsListing(
     val entries: List<SettingEntry>,
     val source: SettingSource,

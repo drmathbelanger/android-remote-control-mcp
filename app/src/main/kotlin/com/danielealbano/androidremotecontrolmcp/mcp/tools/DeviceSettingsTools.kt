@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.mcp.tools.DeviceSettingsToolArg
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.DeviceSettingsToolArgs.putNamespaceProperty
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.DeviceSettingsToolArgs.putProperty
 import com.danielealbano.androidremotecontrolmcp.services.devicesettings.SettingEntry
+import com.danielealbano.androidremotecontrolmcp.services.devicesettings.SettingSource
 import com.danielealbano.androidremotecontrolmcp.services.devicesettings.SystemSettingsProvider
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceSettingsToolDeps
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -95,6 +96,7 @@ class ListSettingsHandler
                     put("namespace", namespace.key)
                     put("source", listing.source.wireName)
                     put("complete", listing.complete)
+                    if (!listing.complete) put("note", incompleteNote(listing.source))
                     put("total", matching.size)
                     put("offset", offset)
                     put("has_more", offset + page.size < matching.size)
@@ -113,7 +115,8 @@ class ListSettingsHandler
                 description =
                     "Lists the settings of one namespace, sorted by key, with a key filter and pages. Values over " +
                         "$MAX_VALUE_CHARS characters are cut (get_setting reads them whole). Read from the settings " +
-                        "provider, or through the elevated shell when Android refuses it or elevated is true.",
+                        "provider, which hides some keys from apps (complete false), or through the elevated shell " +
+                        "when elevated is true or the provider refuses.",
                 inputSchema =
                     ToolSchema(
                         properties =
@@ -137,6 +140,12 @@ class ListSettingsHandler
                     ),
             ) { request -> execute(request.arguments) }
         }
+
+        private fun incompleteNote(source: SettingSource): String =
+            when (source) {
+                SettingSource.API -> "Android hides some keys from apps; use elevated: true to list every key"
+                SettingSource.ELEVATED_SHELL -> "The elevated output was cut at the Shell output limit; use filter"
+            }
 
         private fun JsonObjectBuilder.putEntry(entry: SettingEntry) {
             put("key", entry.key)

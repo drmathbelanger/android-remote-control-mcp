@@ -27,7 +27,10 @@ data class TorchState(
     val defaultStrengthLevel: Int,
 )
 
-/** What `set_flashlight` asks for: a [cameraId] (null for the first back flash) and a [strengthLevel] (on only). */
+/**
+ * What `set_flashlight` asks for: a [cameraId] (null for the first back flash to turn on, or every flash unit to turn
+ * off) and a [strengthLevel] (on only).
+ */
 data class TorchRequest(
     val cameraId: String?,
     val enabled: Boolean,
@@ -37,18 +40,22 @@ data class TorchRequest(
 /** The device's torches (the camera flash units used as a flashlight), through Android's `CameraManager`. */
 interface TorchController {
     /**
-     * Every flash unit and its torch mode, read from Android's torch callback, which is registered for this call
-     * only and always unregistered before it returns.
+     * Every flash unit, from the camera characteristics (the last ones listed when Android lists none for a moment),
+     * and its torch mode, read from Android's torch callback, which is registered for this call only and always
+     * unregistered before it returns.
      */
     suspend fun states(): List<TorchState>
 
     /**
-     * Turns the torch of [request] on or off; the returned state is the requested one (Android applies it at once).
+     * Turns a torch on, or turns torches off, and returns the state of each camera changed (Android applies a change
+     * at once). Turning on acts on one flash unit; turning off acts on the camera named in [request], even one Android
+     * does not list as a flash unit at that moment, or else on every flash unit (every camera when Android lists none),
+     * so that a torch left on can always be turned off.
      *
-     * @throws com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.InvalidParams the camera has no flash
-     *   unit, or the strength level is out of range or not supported
-     * @throws com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.ActionFailed the device has no flash
-     *   unit, or Android refused the change (camera in use or disabled)
+     * @throws com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.InvalidParams the camera to turn on has no
+     *   flash unit, or the strength level is out of range, not supported, or given to turn off
+     * @throws com.danielealbano.androidremotecontrolmcp.mcp.McpToolException.ActionFailed no flash unit is listed to
+     *   turn on, or Android refused every change asked (camera in use or disabled)
      */
-    suspend fun set(request: TorchRequest): TorchState
+    suspend fun set(request: TorchRequest): List<TorchState>
 }

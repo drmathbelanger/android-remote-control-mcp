@@ -40,7 +40,9 @@ class SystemSettingsProviderImpl
             val query = if (elevated) null else withContext(ioDispatcher) { queryProvider(namespace) }
             val entries = query?.entries
             return if (entries != null) {
-                SettingsListing(entries.sortedBy { it.key }, SettingSource.API, complete = true)
+                // Android hides some keys from apps in what the provider returns (199 of 250 secure keys measured
+                // on Android 17), so a list read this way may always miss some
+                SettingsListing(entries.sortedBy { it.key }, SettingSource.API, complete = false)
             } else {
                 listElevated(namespace, query?.problem)
             }

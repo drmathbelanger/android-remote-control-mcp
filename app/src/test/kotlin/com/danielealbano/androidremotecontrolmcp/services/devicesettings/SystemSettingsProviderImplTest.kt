@@ -108,7 +108,8 @@ class SystemSettingsProviderImplTest {
 
                 assertEquals(listOf("a", "b"), listing.entries.map { it.key })
                 assertEquals(SettingSource.API, listing.source)
-                assertTrue(listing.complete)
+                // Android hides some keys from apps in the provider's answer, so it is never called complete
+                assertFalse(listing.complete)
                 coVerify(exactly = 0) { runner.run(any(), any()) }
             }
 
@@ -138,13 +139,14 @@ class SystemSettingsProviderImplTest {
             }
 
         @Test
-        fun `elevated skips the provider`() =
+        fun `elevated skips the provider and a full output is complete`() =
             runTest {
                 shellReturns("a=1\n")
 
-                provider.list(SettingsNamespace.SYSTEM, elevated = true)
+                val listing = provider.list(SettingsNamespace.SYSTEM, elevated = true)
 
                 verify(exactly = 0) { platform.queryAll(any()) }
+                assertTrue(listing.complete)
             }
     }
 

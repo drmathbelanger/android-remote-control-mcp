@@ -39,7 +39,7 @@ class DeviceSettingsFlashlightToolsTest {
     @Test
     fun `set_flashlight turns the torch on at a strength level`() =
         runTest {
-            coEvery { torch.set(TorchRequest(null, true, 4)) } returns state(TorchMode.ON, 4)
+            coEvery { torch.set(TorchRequest(null, true, 4)) } returns listOf(state(TorchMode.ON, 4))
             val arguments =
                 buildJsonObject {
                     put("enabled", true)
@@ -55,7 +55,7 @@ class DeviceSettingsFlashlightToolsTest {
     fun `set_flashlight turns the torch off on a chosen camera`() =
         runTest {
             val off = state(TorchMode.OFF, null).copy(cameraId = "1")
-            coEvery { torch.set(TorchRequest("1", false, null)) } returns off
+            coEvery { torch.set(TorchRequest("1", false, null)) } returns listOf(off)
             val arguments =
                 buildJsonObject {
                     put("enabled", false)
@@ -65,6 +65,17 @@ class DeviceSettingsFlashlightToolsTest {
             val result = SetFlashlightHandler(torch).execute(arguments)
 
             assertEquals("Flashlight turned off (camera 1)", (result.content[0] as TextContent).text)
+        }
+
+    @Test
+    fun `set_flashlight off names every camera turned off`() =
+        runTest {
+            val front = state(TorchMode.OFF, null).copy(cameraId = "1", lensFacing = "front")
+            coEvery { torch.set(TorchRequest(null, false, null)) } returns listOf(state(TorchMode.OFF, null), front)
+
+            val result = SetFlashlightHandler(torch).execute(buildJsonObject { put("enabled", false) })
+
+            assertEquals("Flashlight turned off (camera 0; camera 1)", (result.content[0] as TextContent).text)
         }
 
     @Test

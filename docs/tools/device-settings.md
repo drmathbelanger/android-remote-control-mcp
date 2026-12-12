@@ -55,10 +55,10 @@ When an access is missing and the elevated shell cannot stand in for it, the cal
 | `elevated` | boolean | `false` | Reads through the elevated shell (`settings list`), which shows every key |
 
 ```json
-{"namespace":"secure","source":"api","complete":true,"total":312,"offset":0,"has_more":true,"settings":[{"key":"accessibility_enabled","value":"1"}]}
+{"namespace":"secure","source":"api","complete":false,"note":"Android hides some keys from apps; use elevated: true to list every key","total":199,"offset":0,"has_more":true,"settings":[{"key":"accessibility_enabled","value":"1"}]}
 ```
 
-A value longer than 300 characters is cut and marked `"value_truncated":true`; `android_get_setting` reads it whole. The list comes from Android's settings provider; when Android refuses it or returns nothing, it comes from the elevated shell, and `complete` is `false` when the command's output was longer than the Shell output limit.
+A value longer than 300 characters is cut and marked `"value_truncated":true`; `android_get_setting` reads it whole. The list comes from Android's settings provider, which leaves out the keys Android hides from apps (on a Pixel 10 with Android 17, 199 of the 250 `secure` keys came back), so such a list is never `complete` and its `note` points to `elevated: true`. With `elevated: true`, or when the provider refuses or returns nothing, the list comes from the elevated shell and is `complete`, unless the command's output was longer than the Shell output limit, which its `note` then says.
 
 `android_put_setting` takes `namespace`, `key` and `value` (text, at most 16,384 characters).
 
@@ -90,7 +90,7 @@ The elevated calls fail with permission denied when elevation is off, the comman
 |---|---|---|---|
 | `enabled` | boolean | required | `true` to turn on, `false` to turn off |
 | `strength_level` | integer | none | Brightness from 1 to the torch's `max_strength_level`, only when turning on |
-| `camera_id` | string | the first back flash | The camera whose flash to use |
+| `camera_id` | string | turning on: the first back flash; turning off: every flash | The camera whose flash to use |
 
 ```json
 { "enabled": true, "strength_level": 3 }
@@ -100,7 +100,7 @@ The elevated calls fail with permission denied when elevation is off, the comman
 Flashlight turned on (camera 0, strength 3 of 5)
 ```
 
-A `strength_level` is refused on a torch whose brightness cannot be set (`max_strength_level` 1), out of range, or when turning off. The call fails with an action failed error when the phone has no flash, or when Android refuses the change because an app is using the camera or the camera is disabled. Android also turns the torch off by itself when an app opens the camera.
+A `strength_level` is refused on a torch whose brightness cannot be set (`max_strength_level` 1), out of range, or when turning off. The flash units come from the cameras' characteristics, never from the torch callback, and the tool remembers the last ones Android listed, so a moment when Android lists none (its camera service restarting) does not make the torch unreachable. Turning off is never refused for want of a listed flash: without `camera_id` it turns off every flash unit (every camera Android lists when it lists no flash unit), with `camera_id` it asks Android for that camera whatever the list says, and it fails only when Android refuses every camera it was asked for; the answer names each camera turned off (`Flashlight turned off (camera 0; camera 1)`). Turning on fails with an action failed error when Android lists no flash unit, or when it refuses the change because an app is using the camera or the camera is disabled. Android also turns the torch off by itself when an app opens the camera.
 
 `android_get_flashlight_state` takes no arguments.
 
