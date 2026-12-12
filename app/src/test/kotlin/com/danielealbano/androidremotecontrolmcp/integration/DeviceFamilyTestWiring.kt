@@ -11,6 +11,7 @@ import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolve
 import com.danielealbano.androidremotecontrolmcp.services.health.HealthConnectGateway
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AccountsHealthToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AppAdminToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.AudioToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.ConnectivityToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceFamilyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceSettingsToolDeps
@@ -122,6 +123,8 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
         )
 
+    val audio = AudioToolDeps(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+
     val accountsReader: DeviceAccountsReader = mockk(relaxed = true)
     val healthConnect: HealthConnectGateway = mockk(relaxed = true)
 
@@ -208,6 +211,7 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
         connectivity = f.connectivity,
         accountsHealth =
             AccountsHealthToolDeps(f.accountsReader, f.healthConnect, f.elevated, deps.privacyModeManager),
+        audio = f.audio,
     )
 }
 
@@ -383,6 +387,26 @@ val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
         "read_health_records",
         "aggregate_health_data",
         "open_health_permissions",
+        // Audio & media
+        "get_audio_state",
+        "set_volume",
+        "adjust_volume",
+        "set_ringer_mode",
+        "get_do_not_disturb",
+        "set_do_not_disturb",
+        "list_media_sessions",
+        "media_control",
+        "play_audio",
+        "stop_audio",
+        "get_audio_playback_state",
+        "speak_text",
+        "stop_speaking",
+        "list_tts_voices",
+        "start_audio_recording",
+        "stop_audio_recording",
+        "get_audio_recording_state",
+        "vibrate",
+        "cancel_vibration",
     )
 
 /** The checks every device family integration test makes on its Settings, MCP Tools categories. */
