@@ -1,5 +1,6 @@
 package com.danielealbano.androidremotecontrolmcp.services.devicesettings
 
+import android.hardware.camera2.CameraMetadata
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -71,10 +72,44 @@ class TorchTargetsTest {
     }
 
     @Test
-    fun `strengthLevel rejects a level when turning off`() {
+    fun `checkOff rejects a level when turning off and accepts none`() {
         assertThrows<McpToolException.InvalidParams> {
-            TorchTargets.strengthLevel(back, TorchRequest(null, enabled = false, strengthLevel = 2))
+            TorchTargets.checkOff(TorchRequest(null, enabled = false, strengthLevel = 2))
         }
+        TorchTargets.checkOff(TorchRequest(null, enabled = false, strengthLevel = null))
+    }
+
+    @Test
+    fun `offTargets turns off a named camera even when Android does not list it`() {
+        assertEquals(listOf("7"), TorchTargets.offTargets("7", listOf(front, back)) { listOf("0", "1") })
+        assertEquals(listOf("7"), TorchTargets.offTargets("7", emptyList()) { emptyList() })
+    }
+
+    @Test
+    fun `offTargets turns off every flash unit by default`() {
+        assertEquals(listOf("1", "0"), TorchTargets.offTargets(null, listOf(front, back)) { listOf("0", "1", "2") })
+    }
+
+    @Test
+    fun `offTargets falls back to every camera when Android lists no flash unit`() {
+        assertEquals(listOf("0", "1", "2"), TorchTargets.offTargets(null, emptyList()) { listOf("0", "1", "2") })
+    }
+
+    @Test
+    fun `offState describes a known camera, and an unknown one with defaults`() {
+        assertEquals(TorchState("0", "back", TorchMode.OFF, null, 5, 3), TorchTargets.offState("0", listOf(back)))
+        assertEquals(
+            TorchState("9", TorchTargets.FACING_UNKNOWN, TorchMode.OFF, null, 1, 1),
+            TorchTargets.offState("9", listOf(back)),
+        )
+    }
+
+    @Test
+    fun `facingName names Android lens facings`() {
+        assertEquals(TorchTargets.FACING_BACK, TorchTargets.facingName(CameraMetadata.LENS_FACING_BACK))
+        assertEquals(TorchTargets.FACING_FRONT, TorchTargets.facingName(CameraMetadata.LENS_FACING_FRONT))
+        assertEquals(TorchTargets.FACING_EXTERNAL, TorchTargets.facingName(CameraMetadata.LENS_FACING_EXTERNAL))
+        assertEquals(TorchTargets.FACING_UNKNOWN, TorchTargets.facingName(null))
     }
 
     @Test

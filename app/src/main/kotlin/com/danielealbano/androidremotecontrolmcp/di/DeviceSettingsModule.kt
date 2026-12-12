@@ -14,6 +14,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 
 /** The services behind the device settings tools (Android settings, flashlight, wallpaper, ringtones). */
 @Module
@@ -25,7 +26,9 @@ abstract class DeviceSettingsModule {
     @Binds
     abstract fun bindSystemSettingsProvider(impl: SystemSettingsProviderImpl): SystemSettingsProvider
 
+    /** One instance, so the flash units it last listed stay known while Android lists none for a moment. */
     @Binds
+    @Singleton
     abstract fun bindTorchController(impl: TorchControllerImpl): TorchController
 
     @Binds

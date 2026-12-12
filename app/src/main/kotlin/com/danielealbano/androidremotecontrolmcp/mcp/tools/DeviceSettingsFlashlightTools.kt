@@ -29,10 +29,13 @@ class SetFlashlightHandler
                     enabled = DeviceSettingsToolArgs.requireBoolean(arguments, PARAM_ENABLED),
                     strengthLevel = DeviceSettingsToolArgs.optionalIntOrNull(arguments, PARAM_STRENGTH_LEVEL),
                 )
-            val state = torchController.set(request)
-            val level = state.strengthLevel?.let { ", strength $it of ${state.maxStrengthLevel}" }.orEmpty()
+            val cameras =
+                torchController.set(request).joinToString("; ") { state ->
+                    val level = state.strengthLevel?.let { ", strength $it of ${state.maxStrengthLevel}" }.orEmpty()
+                    "camera ${state.cameraId}$level"
+                }
             val action = if (request.enabled) "on" else "off"
-            return McpToolUtils.textResult("Flashlight turned $action (camera ${state.cameraId}$level)")
+            return McpToolUtils.textResult("Flashlight turned $action ($cameras)")
         }
 
         fun register(
@@ -44,8 +47,8 @@ class SetFlashlightHandler
                 name = "$toolNamePrefix$TOOL_NAME",
                 description =
                     "Turns the flashlight (camera flash used as a torch) on or off. strength_level sets the " +
-                        "brightness on phones that support it (range from get_flashlight_state). Fails while an " +
-                        "app uses the camera.",
+                        "brightness on phones that support it (range from get_flashlight_state). Off without " +
+                        "camera_id turns off every flash. Turning on fails while an app uses the camera.",
                 inputSchema =
                     ToolSchema(
                         properties =
@@ -56,7 +59,11 @@ class SetFlashlightHandler
                                     "integer",
                                     "Brightness, 1 to max_strength_level; only when turning on",
                                 )
-                                putProperty(PARAM_CAMERA_ID, "string", "Camera whose flash to use (default: back)")
+                                putProperty(
+                                    PARAM_CAMERA_ID,
+                                    "string",
+                                    "Camera whose flash to use (default: the back one to turn on, all to turn off)",
+                                )
                             },
                         required = listOf(PARAM_ENABLED),
                     ),
