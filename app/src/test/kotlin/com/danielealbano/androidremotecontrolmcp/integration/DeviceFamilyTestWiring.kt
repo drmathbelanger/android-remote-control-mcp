@@ -8,6 +8,7 @@ import com.danielealbano.androidremotecontrolmcp.services.appadmin.AppShortcuts
 import com.danielealbano.androidremotecontrolmcp.services.appadmin.PackageDialogs
 import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolver
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AppAdminToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.ConnectivityToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceFamilyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceSettingsToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceStatusToolDeps
@@ -108,6 +109,16 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
         )
 
+    val connectivity =
+        ConnectivityToolDeps(
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            elevated,
+            mockk(relaxed = true),
+        )
+
     val callLogWriter: CallLogWriter = mockk(relaxed = true)
     val ussdSender: UssdSender = mockk(relaxed = true)
     val inCallAudio: InCallAudioPlatform = mockk(relaxed = true)
@@ -188,6 +199,7 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
                 f.blockedNumbers,
                 f.voicemails,
             ),
+        connectivity = f.connectivity,
     )
 }
 
@@ -336,6 +348,24 @@ val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
         "get_voicemail",
         "delete_voicemail",
         "get_voicemail_number",
+        // Connectivity
+        "get_network_state",
+        "test_network_speed",
+        "set_wifi_enabled",
+        "scan_wifi_networks",
+        "list_saved_wifi_networks",
+        "connect_wifi",
+        "disconnect_wifi",
+        "forget_wifi_network",
+        "set_bluetooth_enabled",
+        "list_bluetooth_devices",
+        "connect_bluetooth_device",
+        "disconnect_bluetooth_device",
+        "set_mobile_data_enabled",
+        "set_airplane_mode",
+        "set_hotspot_enabled",
+        "set_nfc_enabled",
+        "set_location_enabled",
     )
 
 /** The checks every device family integration test makes on its Settings, MCP Tools categories. */
