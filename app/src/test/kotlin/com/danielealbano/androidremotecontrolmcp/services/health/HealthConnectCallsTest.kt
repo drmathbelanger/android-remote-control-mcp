@@ -5,8 +5,8 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
@@ -29,7 +29,7 @@ class HealthConnectCallsTest {
         }
 
     @Test
-    fun `maps Health Connect errors by their code, without a cause`() =
+    fun `maps Health Connect errors by their code, without Health Connect's exception`() =
         runTest {
             val cases =
                 listOf(
@@ -43,7 +43,8 @@ class HealthConnectCallsTest {
                 val failure = failureOf { _, receiver -> receiver.onError(error) }
 
                 assertInstanceOf(expected, failure)
-                assertNull(failure?.cause)
+                // Debug-mode stack trace recovery may chain a copy of the failure, never Health Connect's exception
+                assertFalse(generateSequence(failure) { it.cause }.any { it is HealthConnectException })
             }
             val io = failureOf { _, receiver -> receiver.onError(errorOf(HealthConnectException.ERROR_IO)) }
             val failed = assertInstanceOf(HealthConnectFailure.Failed::class.java, io)
