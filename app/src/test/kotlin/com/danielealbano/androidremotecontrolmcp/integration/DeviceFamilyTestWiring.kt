@@ -10,6 +10,7 @@ import com.danielealbano.androidremotecontrolmcp.services.calls.CallPartyResolve
 import com.danielealbano.androidremotecontrolmcp.services.mcp.AppAdminToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceFamilyToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceSettingsToolDeps
+import com.danielealbano.androidremotecontrolmcp.services.mcp.DeviceStatusToolDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DisplayCaptureDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DisplayLockDeps
 import com.danielealbano.androidremotecontrolmcp.services.mcp.DisplayToolDeps
@@ -90,6 +91,16 @@ class DeviceFamilyMocks {
             mockk(relaxed = true),
         )
 
+    val deviceStatus =
+        DeviceStatusToolDeps(
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            elevated,
+            mockk(relaxed = true),
+        )
+
     val smsRepository: SmsRepository = mockk(relaxed = true)
     val smsMessaging: SmsMessaging = mockk(relaxed = true)
     val apkStager: ApkStager = mockk(relaxUnitFun = true)
@@ -152,6 +163,7 @@ fun deviceFamilyToolDeps(deps: MockDependencies): DeviceFamilyToolDeps {
                 f.reminderClock,
                 ScheduledActionToolDeps(f.scheduledActions, f.scheduledToolDirectory, f.remindersRearmer),
             ),
+        deviceStatus = f.deviceStatus,
     )
 }
 
@@ -271,6 +283,20 @@ val DEVICE_FAMILY_TOOL_NAMES: Set<String> =
         "list_scheduled_actions",
         "cancel_scheduled_action",
         "get_scheduled_action_result",
+        // Device status & diagnostics
+        "get_device_info",
+        "get_battery_status",
+        "get_storage_status",
+        "get_memory_status",
+        "get_thermal_status",
+        "list_sensors",
+        "read_sensor",
+        "get_step_count",
+        "reboot_device",
+        "shutdown_device",
+        "read_logcat",
+        "dumpsys",
+        "list_dumpsys_services",
     )
 
 /** The checks every device family integration test makes on its Settings, MCP Tools categories. */
