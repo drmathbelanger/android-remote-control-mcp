@@ -4,6 +4,8 @@ These tools reach the files of shared storage by absolute path, search and manag
 
 All files access is a special access Android grants once, on the device in Settings, Apps, Special app access, All files access, or from a computer with `adb shell appops set <app-id> MANAGE_EXTERNAL_STORAGE allow`, and `android_get_all_files_access_status` returns that command with the right app id. Every path is checked before it is used: it must be absolute, it must not contain `..`, symbolic links are resolved and must stay inside a mounted volume, and the folders where apps keep their own files, `Android/data` and `Android/obb`, are refused in any case, so no path reaches the private data of this app, of another app or of the system. What moves through the connection, text read by lines, content written or appended, is held to the file size limit, 50 MB unless you change it, as described in the [configuration](../guides/configuration.md).
 
+The path tools and the storage locations of the file tools do not always see the same files. The built-in location `builtin:downloads` lists only the files the app created in `Download` through `MediaStore`, so a file put there by a path tool, by adb or by another app does not appear in `android_list_files` or `android_read_file` of that location, nor in any tool that takes a file of that location, which then answers that the file is not found. The path tools see every file of `Download`, those of the location included, so a file of `Download` the location does not show is reached by its absolute path, such as `/storage/emulated/0/Download/report.pdf`.
+
 ## `android_get_all_files_access_status`
 
 Says whether All files access is granted, gives the adb command and the place in Settings that grant it, and lists the mounted volumes, with no arguments.
@@ -201,6 +203,8 @@ Asks Android to move the media session of this app to a route. It never moves th
 ## `android_open_cast_settings`
 
 Opens on the device the Cast screen of Android, which mirrors the screen to a TV, or with `screen` `output_switcher` the media output switcher (Android 14 and later), where the user chooses the TV or the output, as Android asks every time.
+
+Android shows the output switcher only for an app in the foreground, so the tool brings a brief invisible screen of the app to the front, which opens the switcher and closes at once, while the switcher stays open. When Android does not let that screen come to the front within 3 seconds, which happens when starting it from the background is blocked, for instance with the accessibility service of the app turned off, the error says so; when it came to the front and Android still refused, the error says that instead; and only on a phone older than Android 14 does the error say that the switcher needs Android 14 or later.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

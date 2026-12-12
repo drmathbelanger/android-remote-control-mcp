@@ -71,6 +71,24 @@ interface MediaRouteController {
     /** Opens Android's Cast screen; false when the device has none. */
     fun openCastSettings(): Boolean
 
-    /** Opens Android's output switcher (Android 14 and later); false when it could not be shown. */
-    fun openOutputSwitcher(): Boolean
+    /**
+     * Opens Android's media output switcher (Android 14 and later), from an activity of the app brought to the
+     * foreground, as Android shows it only for an app in the foreground.
+     */
+    suspend fun openOutputSwitcher(): OutputSwitcherOutcome
+}
+
+/** How opening the output switcher ended. */
+enum class OutputSwitcherOutcome {
+    /** Android showed it. */
+    SHOWN,
+
+    /** The app's activity was in the foreground, and Android still did not show it. */
+    REFUSED,
+
+    /** The app's activity did not reach the foreground in time (Android blocked starting it from the background). */
+    NOT_STARTED,
+
+    /** Android older than 14, which has no output switcher an app can open. */
+    UNSUPPORTED,
 }
