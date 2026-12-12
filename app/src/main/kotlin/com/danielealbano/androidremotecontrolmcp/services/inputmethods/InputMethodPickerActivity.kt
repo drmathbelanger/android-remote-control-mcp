@@ -89,7 +89,7 @@ class InputMethodPickerActivity : Activity() {
         const val MAX_ATTEMPTS = 3
 
         /** How long after starting the screen closes when the picker never took the focus. */
-        const val GIVE_UP_AFTER_MS = 3_500L
+        const val GIVE_UP_AFTER_MS = 4_000L
 
         private const val NO_REQUEST = -1L
     }
