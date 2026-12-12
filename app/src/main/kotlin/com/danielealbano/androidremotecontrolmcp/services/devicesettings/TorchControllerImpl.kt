@@ -133,9 +133,10 @@ class TorchControllerImpl internal constructor(
 }
 
 /** The camera manager of the application [context], looked up on each call. */
-private fun cameraManagerOf(context: Context): () -> CameraManager {
-    return { context.getSystemService(Context.CAMERA_SERVICE) as CameraManager }
-}
+private fun cameraManagerOf(context: Context): () -> CameraManager =
+    {
+        context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+    }
 
 private fun flashCameraCatalogOf(cameraManager: () -> CameraManager): FlashCameraCatalog =
     FlashCameraCatalog(

@@ -84,7 +84,8 @@ class ScreenRecordingSessionTest {
 
         session.failed("No frame was written.")
 
-        assertTrue(session.status.value.error!!.contains("left at loc/rec/a.mp4"))
+        val error = session.status.value.error!!
+        assertTrue(error.contains("left at loc/rec/a.mp4"))
     }
 
     @Test
